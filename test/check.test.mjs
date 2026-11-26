@@ -218,3 +218,23 @@ test("missing or unreadable transcript_path does not break the warning", () => {
   const claimJson = JSON.parse(reason.split("run-my-agents-claim: ")[1]);
   assert.equal(claimJson.latestMessage, null);
 });
+
+test("RUN_MY_AGENTS_LOCK keeps blocking edits until the holding session ends", () => {
+  const { dir, cwd } = setup();
+  const migration = join(cwd, "migrations", "001_init.sql");
+  mkdirSync(join(cwd, "migrations"), { recursive: true });
+  writeFileSync(migration, "");
+  const env = { RUN_MY_AGENTS_LOCK: "migrations/**,*.sql" };
+
+  assert.equal(runHook(dir, edit("one", migration, cwd), env), "");
+  const firstBlock = JSON.parse(runHook(dir, edit("two", migration, cwd), env));
+  assert.equal(firstBlock.hookSpecificOutput.permissionDecision, "deny");
+  assert.match(firstBlock.hookSpecificOutput.permissionDecisionReason, /"retry":"blocked"/);
+
+  const retryBlock = JSON.parse(runHook(dir, edit("two", migration, cwd), env));
+  assert.equal(retryBlock.hookSpecificOutput.permissionDecision, "deny");
+  assert.match(retryBlock.hookSpecificOutput.permissionDecisionReason, /"retry":"blocked"/);
+
+  assert.equal(runHook(dir, { session_id: "one", cwd, hook_event_name: "SessionEnd" }, env), "");
+  assert.equal(runHook(dir, edit("two", migration, cwd), env), "");
+});

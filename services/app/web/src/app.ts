@@ -14,7 +14,7 @@ import {
 } from "./guard";
 import { installSteps } from "./install";
 import { DL_SCRIPT_HASH, INSTALL_SH } from "./install-mac";
-import { handleMcp } from "./mcp";
+import { handleMcp, serverCard } from "./mcp";
 import { aboutPage, homePage, notFoundPage } from "./pages";
 import {
 	ICONS,
@@ -218,6 +218,11 @@ export function createApp(options: AppOptions = {}) {
 		);
 		return c.html(gamePage(baseOf(c)));
 	});
+	for (const path of [
+		"/.well-known/mcp-server-card.json",
+		"/.well-known/mcp/server-card.json",
+	])
+		app.get(path, (c) => c.json(serverCard(baseOf(c))));
 	app.get("/.well-known/security.txt", (c) => c.text(securityTxt(baseOf(c))));
 	for (const [name, file] of files)
 		app.get(`/${name}`, (c) =>

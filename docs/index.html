@@ -113,6 +113,24 @@
     ul.limits li { margin: 4px 0; }
     footer { border-top: 1px solid var(--line); padding: 24px 0 40px; color: var(--faint); font-size: 0.85rem; }
   .shot{display:block;width:100%;max-width:800px;height:auto;margin:28px auto 0;border-radius:14px;box-shadow:0 0 0 1px rgba(127,127,127,.25),0 20px 50px -20px rgba(0,0,0,.6)}
+/* next-cta: the one thing a visitor most likely does next gets a spinning border (GEL guard: next-cta). */
+@property --next-cta-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.copy.next-cta {
+  --next-cta-1: var(--accent-text);
+  --next-cta-2: #38bdf8;
+  --next-cta-3: #fbbf24;
+  --next-cta-fill: var(--accent);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background:
+    linear-gradient(var(--next-cta-fill), var(--next-cta-fill)) padding-box,
+    conic-gradient(from var(--next-cta-angle), var(--next-cta-1), var(--next-cta-2), var(--next-cta-3), var(--next-cta-1)) border-box;
+  animation: next-cta-spin 3s linear infinite;
+}
+@keyframes next-cta-spin { to { --next-cta-angle: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .copy.next-cta { animation: none; }
+}
 </style>
 </head>
 <body>
@@ -133,7 +151,7 @@
       <p class="lede">Run many Claude Code sessions on one repo, and stop them overwriting each other's work.</p>
 
       <div class="install">
-        <div class="top"><span>In Claude Code</span><button class="copy" type="button" id="copy">Copy</button></div>
+        <div class="top"><span>In Claude Code</span><button class="copy next-cta" data-next-cta type="button" id="copy">Copy</button></div>
         <pre id="cmd"><span class="p">&gt; </span>/plugin marketplace add flisk-sh/run-my-agents
 <span class="p">&gt; </span>/plugin install run-my-agents@run-my-agents</pre>
       </div>

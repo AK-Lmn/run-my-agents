@@ -6,6 +6,66 @@ import { installSteps } from "./install";
 import { DL_SCRIPT, MAC_ZIP as MAC_DOWNLOAD } from "./install-mac";
 import { esc, faqJsonLd, head, type PageMeta } from "./seo";
 import { SITE } from "./site";
+import { type Copy, type Lang, ZH } from "./zh";
+
+/** English copy for the strings that have a Chinese twin; SITE holds the rest. */
+const EN: Copy = {
+	lang: SITE.lang,
+	locale: SITE.locale,
+	about: "About",
+	play: "Play",
+	switchLabel: "中文",
+	switchTo: "zh",
+	switchHref: "zh/",
+	tagline: SITE.tagline,
+	description: SITE.description,
+	pill: "Free Claude Code plugin",
+	lede: "Run many Claude Code sessions on one repo, and stop them overwriting each other's work.",
+	orPlugin: "Or add the plugin in Claude Code, no app needed:",
+	inClaude: "In Claude Code",
+	meta: "No server. No account. No keys. Everything stays on your computer.",
+	demoNote:
+		"That is the real board, running on made-up sessions. Click an agent, answer a question, send a message.",
+	demoIntro: "Your agent team, on one repo",
+	demoHint:
+		"Every agent has its own job. Click one to see what it's working on.",
+	termH: "What your agent sees",
+	termSub: "Session 2 tries to edit a file session 1 changed two minutes ago.",
+	howH: "How it works",
+	howSub: "One small hook. A warning, not a lock.",
+	steps: [
+		[
+			"Every edit is noted",
+			"Before Claude edits a file, the hook writes down which session touched it.",
+		],
+		[
+			"Overlaps get a warning",
+			"If another session edited that file in the last 10 minutes, the edit stops once, with a note.",
+		],
+		[
+			"The agent carries on",
+			"It re-reads the file and edits again. A second try always goes through.",
+		],
+	],
+	limitsH: "What it doesn't do yet",
+	limits: [
+		"It only sees sessions on this computer.",
+		"It doesn't see edits made through shell commands like <code>sed</code>.",
+		"It matches whole files, not lines.",
+	],
+	footer: "",
+	aboutTitle: "About and FAQ",
+	aboutH1: `About ${SITE.name}`,
+	aboutDescription:
+		`How ${SITE.name} works, what it stores and what it does not catch yet. ${SITE.tagline}.`.slice(
+			0,
+			160,
+		),
+	questions: "Questions",
+	aiH: "Ask an AI assistant how to install it",
+	faq: [...SITE.faq],
+};
+export const copyFor = (lang: Lang): Copy => (lang === "zh" ? ZH : EN);
 
 const STYLE = `
 :root{color-scheme:dark;--bg:${SITE.themeColor.dark};--glow:rgba(34,197,94,.07);--surface:#111117;--text:#ececf1;--muted:rgba(236,236,241,.7);--faint:rgba(236,236,241,.48);--line:rgba(255,255,255,.08);--line-strong:rgba(255,255,255,.2);--accent:#22c55e;--accent-text:#6ee7a0;--accent-tint:rgba(34,197,94,.12);--warn:#f59e0b;--shadow:0 18px 50px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4);--body:"Satoshi","DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace}
@@ -119,13 +179,15 @@ h1 span{background:linear-gradient(90deg,var(--accent),#6ee7a0,#38bdf8,var(--acc
 `;
 
 function layout(base: string, meta: PageMeta, body: string): string {
+	const t = copyFor(meta.lang ?? "en");
+	const zhPrefix = meta.lang === "zh" ? "/zh" : "";
 	const root = new URL(`${base}/`).pathname.replace(/\/$/, "");
-	return `<!doctype html><html lang="${SITE.lang}"><head>
+	return `<!doctype html><html lang="${t.lang}"><head>
 ${head(base, meta)}
 <style>${STYLE}</style><script defer data-domain="run-my-agents.flisk.si" src="https://flisk.sh/a.js"></script><script src="https://flisk.si/assets/bar.js" data-product="Run My Agents" data-icon="run-my-agents" data-accent="#22c55e" data-text="Run a team of AI coding agents on your own laptop." defer></script></head><body>
-<header class="top"><nav class="wrap" aria-label="Site"><a class="brand" href="${root}/"><img src="${root}/icon.svg" alt="" width="20" height="20"><span>${esc(SITE.name)}</span></a><a href="${root}/about">About</a><a href="${SITE.repo}">GitHub</a><a class="play" href="${root}/play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8a.6.6 0 0 0 .9.5l7-4.4a.6.6 0 0 0 0-1L3.9 1.1a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>Play</a></nav></header>
+<header class="top"><nav class="wrap" aria-label="Site"><a class="brand" href="${root}${zhPrefix}/"><img src="${root}/icon.svg" alt="" width="20" height="20"><span>${esc(SITE.name)}</span></a><a href="${root}${zhPrefix}/about">${t.about}</a>${meta.noindex ? "" : `<a href="${root}/${meta.lang === "zh" ? meta.path.replace(/^zh\/?/, "") : `zh/${meta.path}`}" hreflang="${t.switchTo}" lang="${t.switchTo}">${t.switchLabel}</a>`}<a href="${SITE.repo}">GitHub</a><a class="play" href="${root}/play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8a.6.6 0 0 0 .9.5l7-4.4a.6.6 0 0 0 0-1L3.9 1.1a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>${t.play}</a></nav></header>
 <main>${body}</main>
-<footer><div class="wrap">MIT licensed. Made by <a href="${SITE.author.url}">${esc(SITE.author.name)}</a> and run locally with <a href="https://github.com/flisk-sh/flisk">Flisk</a>. <a href="${SITE.repo}">Source on GitHub</a>.</div></footer>
+<footer><div class="wrap">${meta.lang === "zh" ? `MIT 许可证。由 <a href="${SITE.author.url}">${esc(SITE.author.name)}</a> 制作，通过 <a href="https://github.com/flisk-sh/flisk">Flisk</a> 在本地运行。<a href="${SITE.repo}">GitHub 源码</a>。` : `MIT licensed. Made by <a href="${SITE.author.url}">${esc(SITE.author.name)}</a> and run locally with <a href="https://github.com/flisk-sh/flisk">Flisk</a>. <a href="${SITE.repo}">Source on GitHub</a>.`}</div></footer>
 </body></html>`;
 }
 
@@ -138,10 +200,10 @@ function downloadMac(): string {
 	return `<div class="dl"><a class="dlb" id="dlb" href="#mac-steps" data-cmd="${esc(MAC_INSTALL_CMD)}"><b>Download for macOS</b><small>Free · Apple Silicon and Intel · macOS 13+</small></a><div class="steps" id="mac-steps"><p class="ok" id="dlok">Do this:</p><ol><li>Open <b>Terminal</b>: press <b>⌘ Space</b>, type Terminal, press <b>Enter</b>.</li><li>Paste with <b>⌘ V</b> and press <b>Enter</b>. The app installs and opens.</li></ol><pre class="dlcmd" id="dlcmd">${esc(MAC_INSTALL_CMD)}</pre><p class="small">Run it again any time to update. macOS blocks apps downloaded in a browser that Apple has not approved, so the app installs from Terminal instead.</p><details><summary>Prefer the zip?</summary><p><a href="${MAC_DOWNLOAD}">Download Run-My-Agents-macOS.zip</a>. After you move it to Applications, run this once:</p><pre>${esc(MAC_UNBLOCK)}</pre></details></div></div>`;
 }
 
-function installBox(): string {
+function installBox(t: Copy): string {
 	const steps = installSteps();
 	if (!steps) return "";
-	return `<div class="install"><div class="bar">In Claude Code</div><pre>${steps.commands
+	return `<div class="install"><div class="bar">${t.inClaude}</div><pre>${steps.commands
 		.map((c) => `<span class="p">&gt; </span>${esc(c)}`)
 		.join("\n")}</pre></div>`;
 }
@@ -219,56 +281,55 @@ function demoBoard(): string {
 	return `<fieldset class="demo"><legend class="sr-only">Click an agent to see its chat</legend>${inputs}<div class="rows">${rows}</div><div class="panes">${panes}</div></fieldset>`;
 }
 
-export function homePage(base: string): string {
+export function homePage(base: string, lang: Lang = "en"): string {
+	const t = copyFor(lang);
+	const root = lang === "zh" ? "zh/" : "";
 	return layout(
 		base,
 		{
-			path: "",
-			title: `${SITE.name}: ${SITE.tagline}`,
-			description: SITE.description,
+			lang,
+			path: root,
+			title: `${SITE.name}: ${t.tagline}`,
+			description: t.description,
 		},
-		`<div class="herobg"><div class="wrap hero"><div class="faces">${AGENTS.map((a) => avatar(a, 40)).join("")}</div><span class="pill">Free Claude Code plugin</span>
+		`<div class="herobg"><div class="wrap hero"><div class="faces">${AGENTS.map((a) => avatar(a, 40)).join("")}</div><span class="pill">${t.pill}</span>
 <h1>Run My <span>Agents</span></h1>
-<p class="lede">Run many Claude Code sessions on one repo, and stop them overwriting each other's work.</p>
+<p class="lede">${t.lede}</p>
 ${downloadMac()}
-<p class="or">Or add the plugin in Claude Code, no app needed:</p>
-${installBox()}
-<p class="meta">No server. No account. No keys. Everything stays on your computer.</p></div></div><div class="wrap"><div><div class="mac"><div class="mbar"><i></i><i></i><i></i><span>Run My Agents</span></div><iframe class="live" src="/demo/" title="Run My Agents board, live demo with made-up sessions" loading="lazy"></iframe></div><p class="meta">That is the real board, running on made-up sessions. Click an agent, answer a question, send a message.</p></div>
-<section><h2>Your agent team, on one repo</h2><p class="sub">Every agent has its own job. Click one to see what it's working on.</p>${demoBoard()}<p class="meta">A preview of five agents' chats. Install it and this runs for real, on your own repo.</p></section>
-<section><h2>What your agent sees</h2><p class="sub">Session 2 tries to edit a file session 1 changed two minutes ago.</p>
+<p class="or">${t.orPlugin}</p>
+${installBox(t)}
+<p class="meta">${t.meta}</p></div></div><div class="wrap"><div><div class="mac"><div class="mbar"><i></i><i></i><i></i><span>Run My Agents</span></div><iframe class="live" src="/demo/" title="Run My Agents board, live demo with made-up sessions" loading="lazy"></iframe></div><p class="meta">${t.demoNote}</p></div>
+<section><h2>${t.demoIntro}</h2><p class="sub">${t.demoHint}</p>${demoBoard()}</section>
+<section><h2>${t.termH}</h2><p class="sub">${t.termSub}</p>
 <div class="term"><div><span class="who">session 1 ·</span> Edit api.ts <span class="ok">✓</span></div>
 <div><span class="who">session 2 ·</span> Edit api.ts</div>
 <div class="warn">⚠ Another Claude session (9d5f2846 on branch fix-login) edited api.ts 2 min ago.</div>
 <div class="warn">&nbsp;&nbsp;Read the file again first, or work on a different file.</div>
 <div><span class="who">session 2 ·</span> Read api.ts, then Edit api.ts <span class="ok">✓ nothing lost</span></div></div></section>
-<section><h2>How it works</h2><p class="sub">One small hook. A warning, not a lock.</p><div class="steps">
-<div class="card"><div class="n">01</div><h3>Every edit is noted</h3><p>Before Claude edits a file, the hook writes down which session touched it.</p></div>
-<div class="card"><div class="n">02</div><h3>Overlaps get a warning</h3><p>If another session edited that file in the last 10 minutes, the edit stops once, with a note.</p></div>
-<div class="card"><div class="n">03</div><h3>The agent carries on</h3><p>It re-reads the file and edits again. A second try always goes through.</p></div></div></section>
-<section><h2>What it doesn't do yet</h2><ul class="limits"><li>It only sees sessions on this computer.</li><li>It doesn't see edits made through shell commands like <code>sed</code>.</li><li>It matches whole files, not lines.</li></ul></section></div><script>${DL_SCRIPT}</script>`,
+<section><h2>${t.howH}</h2><p class="sub">${t.howSub}</p><div class="steps">
+${t.steps.map(([h, p], i) => `<div class="card"><div class="n">0${i + 1}</div><h3>${h}</h3><p>${p}</p></div>`).join("\n")}</div></section>
+<section><h2>${t.limitsH}</h2><ul class="limits">${t.limits.map((l) => `<li>${l}</li>`).join("")}</ul></section></div><script>${DL_SCRIPT}</script>`,
 	);
 }
 
-export function aboutPage(base: string): string {
+export function aboutPage(base: string, lang: Lang = "en"): string {
+	const t = copyFor(lang);
 	return layout(
 		base,
 		{
-			path: "about",
-			title: "About and FAQ",
-			description:
-				`How ${SITE.name} works, what it stores and what it does not catch yet. ${SITE.tagline}.`.slice(
-					0,
-					160,
-				),
-			jsonLd: [faqJsonLd()],
-			crumbs: [{ name: "About", path: "about" }],
+			lang,
+			path: lang === "zh" ? "zh/about" : "about",
+			title: t.aboutTitle,
+			description: t.aboutDescription,
+			jsonLd: [faqJsonLd(t.faq)],
+			crumbs: [{ name: t.about, path: lang === "zh" ? "zh/about" : "about" }],
 		},
-		`<div class="wrap prose"><h1>About ${esc(SITE.name)}</h1>
-<p class="lede">${esc(SITE.description)}</p>
-${installBox()}
-<h2 style="margin-top:40px">Questions</h2>
-<dl>${SITE.faq.map((f) => `<dt>${esc(f.q)}</dt><dd>${esc(f.a)}</dd>`).join("")}</dl>
-<h2 style="margin-top:40px">Ask an AI assistant how to install it</h2>
+		`<div class="wrap prose"><h1>${esc(t.aboutH1)}</h1>
+<p class="lede">${esc(t.description)}</p>
+${installBox(t)}
+<h2 style="margin-top:40px">${t.questions}</h2>
+<dl>${t.faq.map((f) => `<dt>${esc(f.q)}</dt><dd>${esc(f.a)}</dd>`).join("")}</dl>
+<h2 style="margin-top:40px">${t.aiH}</h2>
 <div class="install"><pre>claude mcp add --transport http run-my-agents ${esc(base)}/mcp</pre></div></div>`,
 	);
 }

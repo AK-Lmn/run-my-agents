@@ -90,7 +90,7 @@ describe("files for crawlers", () => {
 			"<loc>https://tool.test/</loc><lastmod>2026-10-28</lastmod>",
 		);
 		expect(xml).toContain("<loc>https://tool.test/about</loc>");
-		expect(xml.match(/<url>/g)).toHaveLength(3);
+		expect(xml.match(/<url>/g)).toHaveLength(5);
 	});
 
 	it("llms.txt, the manifest and security.txt", async () => {

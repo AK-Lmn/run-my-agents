@@ -119,13 +119,19 @@ export function createApp(options: AppOptions = {}) {
 
 	// Pages
 	// The home page runs one script, the Download button's copy (install-mac.ts), named by its hash: nothing else may run.
+	const homeCsp = () =>
+		`default-src 'none'; script-src ${DL_SCRIPT_HASH} https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si https://fonts.googleapis.com; font-src https://flisk.si https://fonts.gstatic.com; img-src 'self' https://flisk.si; media-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors https://analytics.flisk.si`;
 	app.get("/", (c) => {
-		c.header(
-			"content-security-policy",
-			`default-src 'none'; script-src ${DL_SCRIPT_HASH} https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si https://fonts.googleapis.com; font-src https://flisk.si https://fonts.gstatic.com; img-src 'self' https://flisk.si; media-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors https://analytics.flisk.si`,
-		);
+		c.header("content-security-policy", homeCsp());
 		return c.html(homePage(baseOf(c)));
 	});
+	// Chinese (Simplified), machine-written. English stays the default at /: there is no redirect by browser language.
+	app.get("/zh", (c) => c.redirect("/zh/", 301));
+	app.get("/zh/", (c) => {
+		c.header("content-security-policy", homeCsp());
+		return c.html(homePage(baseOf(c), "zh"));
+	});
+	app.get("/zh/about", (c) => c.html(aboutPage(baseOf(c), "zh")));
 	app.get("/about", (c) => c.html(aboutPage(baseOf(c))));
 	// For search engines and AI assistants
 	app.get("/robots.txt", (c) => c.text(robotsTxt(baseOf(c))));
@@ -135,7 +141,7 @@ export function createApp(options: AppOptions = {}) {
 	);
 	app.get("/sitemap.xml", (c) => {
 		const paths = ["", "about", "play"];
-		return c.body(sitemapXml(baseOf(c), paths, lastmod), 200, {
+		return c.body(sitemapXml(baseOf(c), paths, lastmod, ["", "about"]), 200, {
 			"content-type": "application/xml; charset=utf-8",
 		});
 	});

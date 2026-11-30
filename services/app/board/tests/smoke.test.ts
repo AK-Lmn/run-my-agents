@@ -1,7 +1,16 @@
 import { describe, expect, it } from "bun:test";
+import { existsSync } from "node:fs";
 import { chromium } from "playwright";
 import { createApp } from "../src/index";
 import { parseSession } from "../src/sessions";
+
+const hasBrowser = (() => {
+	try {
+		return existsSync(chromium.executablePath());
+	} catch {
+		return false;
+	}
+})();
 
 const line = (o: object) => JSON.stringify(o);
 const now = Date.parse("2026-11-01T12:00:00Z");
@@ -16,7 +25,7 @@ const edit = (file: string, ts = "2026-11-01T11:58:00Z") =>
 	});
 
 describe("board smoke", () => {
-	it("opens the board on fixture transcripts, clicks a session, sends, queues, and clicks Send now", async () => {
+	it.skipIf(!hasBrowser)("opens the board on fixture transcripts, clicks a session, sends, queues, and clicks Send now", async () => {
 		const s1 = parseSession("s1", [ask("first fixture"), edit("/repo/a.ts")], now);
 		const s2 = parseSession("s2", [ask("second fixture"), edit("/repo/b.ts")], now);
 		const sessions = [s1, s2].filter((s): s is NonNullable<typeof s> => s !== undefined);

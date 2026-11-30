@@ -46,7 +46,7 @@ export function head(base: string, page: PageMeta): string {
 	const zh = page.lang === "zh";
 	// The English twin of a /zh/ page lives at the same path without the prefix.
 	const enPath = zh ? page.path.replace(/^zh\/?/, "") : page.path;
-	const zhPath = zh ? page.path : `zh/${enPath}`.replace(/\/$/, "");
+	const zhPath = zh ? page.path : `zh/${enPath}`;
 	const alternates = page.noindex
 		? []
 		: [

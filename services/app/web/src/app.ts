@@ -14,6 +14,7 @@ import {
 } from "./guard";
 import { installSteps } from "./install";
 import { DL_SCRIPT_HASH, INSTALL_SH } from "./install-mac";
+import { LANG_SCRIPT_HASH } from "./lang";
 import { handleMcp, serverCard } from "./mcp";
 import { aboutPage, homePage, notFoundPage } from "./pages";
 import {
@@ -120,7 +121,7 @@ export function createApp(options: AppOptions = {}) {
 	// Pages
 	// The home page runs one script, the Download button's copy (install-mac.ts), named by its hash: nothing else may run.
 	const homeCsp = () =>
-		`default-src 'none'; script-src ${DL_SCRIPT_HASH} https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si https://fonts.googleapis.com; font-src https://flisk.si https://fonts.gstatic.com; img-src 'self' https://flisk.si; media-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors https://analytics.flisk.si`;
+		`default-src 'none'; script-src ${DL_SCRIPT_HASH} ${LANG_SCRIPT_HASH} https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si https://fonts.googleapis.com; font-src https://flisk.si https://fonts.gstatic.com; img-src 'self' https://flisk.si; media-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors https://analytics.flisk.si`;
 	app.get("/", (c) => {
 		c.header("content-security-policy", homeCsp());
 		return c.html(homePage(baseOf(c)));

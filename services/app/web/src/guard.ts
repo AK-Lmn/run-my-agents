@@ -2,6 +2,8 @@
 // the page's security headers. Slots and TtlCache are for a tool that fetches or computes something slow: cap how many
 // run at once and keep results for a while. No I/O, so tests/guard.test.ts covers all of it.
 
+import { LANG_SCRIPT_HASH } from "./lang";
+
 /** A fixed-window counter per key: `limit` hits per `windowMs`. Old windows are dropped as keys come back. */
 export class RateLimiter {
 	private hits = new Map<string, { start: number; count: number }>();
@@ -113,7 +115,7 @@ export function securityHeaders(): Record<string, string> {
 	return {
 		"content-security-policy": [
 			"default-src 'none'",
-			"script-src https://flisk.si https://flisk.sh",
+			`script-src ${LANG_SCRIPT_HASH} https://flisk.si https://flisk.sh`,
 			"connect-src https://analytics.flisk.si https://flisk.si",
 			"style-src 'unsafe-inline' https://flisk.si https://fonts.googleapis.com",
 			"font-src https://flisk.si https://fonts.gstatic.com",

@@ -4,6 +4,7 @@
 import { AGENTS, type Agent, avatar } from "./avatars";
 import { installSteps } from "./install";
 import { DL_SCRIPT, MAC_ZIP as MAC_DOWNLOAD } from "./install-mac";
+import { LANG_SCRIPT, langPicker } from "./lang";
 import { esc, faqJsonLd, head, type PageMeta } from "./seo";
 import { SITE } from "./site";
 import { type Copy, type Lang, ZH } from "./zh";
@@ -84,6 +85,17 @@ header.top a.play{display:inline-flex;align-items:center;gap:6px;margin-left:6px
 header.top a.play:hover{color:#04130a;background:linear-gradient(180deg,#34d572,var(--accent));filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 0 0 1px rgba(110,231,160,.5),0 8px 24px -4px rgba(34,197,94,.7),inset 0 1px 0 rgba(255,255,255,.35)}
 header.top a.play svg{width:11px;height:11px}header.top a:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
 @media (max-width:420px){header.top a{padding:5px 7px}header.top a.brand span{display:none}}
+/* The language pill: a globe and the current language, no chevron. It never wraps and never shrinks; its menu drops below. */
+header.top .lang{position:relative;flex:none;margin-left:2px}
+header.top .lang>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer;padding:4px 12px 4px 10px;border:1px solid var(--line-strong);border-radius:999px;background:rgba(255,255,255,.05);color:var(--text);font-size:.78rem;font-weight:500;transition:background .15s,border-color .15s}
+header.top .lang>summary::-webkit-details-marker{display:none}
+header.top .lang>summary:hover,header.top .lang[open]>summary{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.32)}
+header.top .lang>summary:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+header.top .lang>summary svg{flex:none}
+.lang-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:11rem;padding:6px;display:flex;flex-direction:column;gap:1px;background:var(--surface);border:1px solid var(--line-strong);border-radius:12px;box-shadow:var(--shadow);z-index:30}
+header.top .lang-menu a{display:flex;justify-content:space-between;align-items:center;gap:14px;white-space:nowrap;padding:7px 10px;font-size:.86rem;border-radius:8px}
+header.top .lang-menu a[aria-current="true"]{color:var(--accent-text)}
+header.top .lang-menu a[aria-current="true"]::after{content:"\\2713"}
 .hero{padding:72px 0 40px}
 .pill{display:inline-block;font:500 .75rem var(--mono);color:var(--accent-text);background:var(--accent-tint);border-radius:999px;padding:4px 12px}
 h1{font-size:clamp(2.4rem,7vw,4rem);line-height:1.05;letter-spacing:-.03em;margin:18px 0 16px;font-weight:900}h1 span{color:var(--accent)}
@@ -185,7 +197,8 @@ function layout(base: string, meta: PageMeta, body: string): string {
 	return `<!doctype html><html lang="${t.lang}"><head>
 ${head(base, meta)}
 <style>${STYLE}</style><script defer data-domain="run-my-agents.flisk.si" src="https://flisk.sh/a.js"></script><script src="https://flisk.si/assets/bar.js" data-product="Run My Agents" data-icon="run-my-agents" data-accent="#22c55e" data-text="Run a team of AI coding agents on your own laptop." defer></script></head><body>
-<header class="top"><nav class="wrap" aria-label="Site"><a class="brand" href="${root}${zhPrefix}/"><img src="${root}/icon.svg" alt="" width="20" height="20"><span>${esc(SITE.name)}</span></a><a href="${root}${zhPrefix}/about">${t.about}</a>${meta.noindex ? "" : `<a href="${root}/${meta.lang === "zh" ? meta.path.replace(/^zh\/?/, "") : `zh/${meta.path}`}" hreflang="${t.switchTo}" lang="${t.switchTo}">${t.switchLabel}</a>`}<a href="${SITE.repo}">GitHub</a><a class="play" href="${root}/play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8a.6.6 0 0 0 .9.5l7-4.4a.6.6 0 0 0 0-1L3.9 1.1a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>${t.play}</a></nav></header>
+<header class="top"><nav class="wrap" aria-label="Site"><a class="brand" href="${root}${zhPrefix}/"><img src="${root}/icon.svg" alt="" width="20" height="20"><span>${esc(SITE.name)}</span></a><a href="${root}${zhPrefix}/about">${t.about}</a><a href="${SITE.repo}">GitHub</a>${langPicker(root, meta.lang ?? "en", meta.noindex ? null : meta.path.replace(/^zh\/?/, ""))}<a class="play" href="${root}/play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8a.6.6 0 0 0 .9.5l7-4.4a.6.6 0 0 0 0-1L3.9 1.1a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>${t.play}</a></nav></header>
+<script>${LANG_SCRIPT}</script>
 <main>${body}</main>
 <footer><div class="wrap">${meta.lang === "zh" ? `MIT 许可证。由 <a href="${SITE.author.url}">${esc(SITE.author.name)}</a> 制作，通过 <a href="https://github.com/flisk-sh/flisk">Flisk</a> 在本地运行。<a href="${SITE.repo}">GitHub 源码</a>。` : `MIT licensed. Made by <a href="${SITE.author.url}">${esc(SITE.author.name)}</a> and run locally with <a href="https://github.com/flisk-sh/flisk">Flisk</a>. <a href="${SITE.repo}">Source on GitHub</a>.`}</div></footer>
 </body></html>`;

@@ -4,7 +4,7 @@
 //   ~/.claude/projects/<folder>/<session>.jsonl ──► Session { title, last words, files edited, role }
 //   files edited by 2+ sessions in the last 10 min ──► Clash
 
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { closeSync, openSync, readdirSync, readFileSync, readSync, statSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { homedir } from "node:os";
@@ -325,14 +325,31 @@ export async function diffStat(cwd: string): Promise<{ add: number; del: number 
 /** Session ids are UUID-like. Anything else is dropped: ids go into the page's HTML and into `claude --resume <id>`. */
 export const SESSION_ID = /^[\w-]{1,128}$/;
 
-export function parseSession(id: string, lines: string[], updatedAt: number): Session | undefined {
+type SessionState = {
+	s: Session;
+	optItem: FeedItem | undefined;
+	optToolId: string;
+	running: Map<string, NonNullable<Session["agents"]>[number]>;
+	seen: Set<string>;
+	byId: Map<string, NonNullable<FeedItem["calls"]>[number]>;
+};
+
+function initSessionState(id: string, updatedAt: number): SessionState | undefined {
 	if (!SESSION_ID.test(id) || id.startsWith("-")) return undefined;
-	const s: Session = { id, agent: "claude", model: "", tokens: { used: 0, cached: 0 }, cwd: "", branch: "", title: "", said: "", doing: "", edits: [], updatedAt, role: "Code", pinned: false, feed: [] };
-	let optItem: FeedItem | undefined;
-	let optToolId = "";
-	const running = new Map<string, NonNullable<Session["agents"]>[number]>();
-	const seen = new Set<string>();
-	const byId = new Map<string, NonNullable<FeedItem["calls"]>[number]>();
+	return {
+		s: { id, agent: "claude", model: "", tokens: { used: 0, cached: 0 }, cwd: "", branch: "", title: "", said: "", doing: "", edits: [], updatedAt, role: "Code", pinned: false, feed: [] },
+		optItem: undefined,
+		optToolId: "",
+		running: new Map(),
+		seen: new Set(),
+		byId: new Map(),
+	};
+}
+
+function feedSessionLines(state: SessionState, lines: string[], updatedAt: number): void {
+	const { s, running, seen, byId } = state;
+	s.updatedAt = updatedAt;
+	let { optItem, optToolId } = state;
 	for (const line of lines) {
 		let e: {
 			type?: string;
@@ -465,6 +482,12 @@ export function parseSession(id: string, lines: string[], updatedAt: number): Se
 			}
 		}
 	}
+	state.optItem = optItem;
+	state.optToolId = optToolId;
+}
+
+function finishSessionState(state: SessionState): Session | undefined {
+	const { s, optItem } = state;
 	if (!s.title && !s.said) return undefined;
 	if (s.agents) s.agents = s.agents.slice(-8);
 	if (s.bg) s.bg = s.bg.slice(-6);
@@ -472,6 +495,13 @@ export function parseSession(id: string, lines: string[], updatedAt: number): Se
 	s.feed = s.feed.filter((f) => f.text || f.tools.length).slice(-FEED_SIZE);
 	s.role = guessRole(s.title, s.edits.map((x) => x.file));
 	return s;
+}
+
+export function parseSession(id: string, lines: string[], updatedAt: number): Session | undefined {
+	const state = initSessionState(id, updatedAt);
+	if (!state) return undefined;
+	feedSessionLines(state, lines, updatedAt);
+	return finishSessionState(state);
 }
 
 /**
@@ -806,7 +836,42 @@ export function findClashes(sessions: Session[], now = Date.now(), windowMs = 10
 		.map(([file, ids]) => ({ file, sessions: [...ids] }));
 }
 
-const parsed = new Map<string, { mtime: number; s: Session | undefined }>();
+type CachedTranscript = {
+	mtime: number;
+	size: number;
+	offset: number;
+	remainder: string;
+	state: SessionState | undefined;
+	s: Session | undefined;
+};
+
+const parsed = new Map<string, CachedTranscript>();
+
+function readRange(path: string, start: number, end: number): string {
+	const len = end - start;
+	if (len <= 0) return "";
+	const buf = Buffer.allocUnsafe(len);
+	const fd = openSync(path, "r");
+	try {
+		let total = 0;
+		while (total < len) {
+			const n = readSync(fd, buf, total, len - total, start + total);
+			if (n === 0) break;
+			total += n;
+		}
+		return buf.subarray(0, total).toString("utf8");
+	} finally {
+		closeSync(fd);
+	}
+}
+
+function splitLines(text: string): { lines: string[]; remainder: string } {
+	if (!text) return { lines: [], remainder: "" };
+	const endsWithNewline = text.endsWith("\n");
+	const lines = text.split("\n");
+	const remainder = endsWithNewline ? "" : (lines.pop() ?? "");
+	return { lines, remainder };
+}
 
 /** Sessions whose transcript changed within maxAgeMs, newest first. */
 export function readSessions(
@@ -832,13 +897,28 @@ export function readSessions(
 		}
 		for (const f of files) {
 			const path = join(root, folder, f);
-			const mtime = statSync(path).mtimeMs;
-			if (now - mtime > maxAgeMs && !keep.has(f.replace(/\.jsonl$/, ""))) continue;
-			// Reading a transcript is the slow part, and old ones do not change: parse each file once per change.
+			const id = f.replace(/\.jsonl$/, "");
+			const st = statSync(path);
+			const mtime = st.mtimeMs;
+			const size = st.size;
+			if (now - mtime > maxAgeMs && !keep.has(id)) continue;
+			// Reading a transcript is the slow part: track file offsets so a refresh reads only appended lines.
 			let hit = parsed.get(path);
-			if (!hit || hit.mtime !== mtime) {
-				hit = { mtime, s: parseSession(f.replace(/\.jsonl$/, ""), readFileSync(path, "utf8").split("\n"), mtime) };
+			if (!hit || size < hit.offset || !hit.state) {
+				const text = readFileSync(path, "utf8");
+				const { lines, remainder } = splitLines(text);
+				const state = initSessionState(id, mtime);
+				if (state) feedSessionLines(state, lines, mtime);
+				hit = { mtime, size, offset: Buffer.byteLength(text, "utf8"), remainder, state, s: state ? finishSessionState(state) : undefined };
 				parsed.set(path, hit);
+			} else if (size > hit.offset) {
+				const chunk = readRange(path, hit.offset, size);
+				const { lines, remainder } = splitLines(hit.remainder + chunk);
+				feedSessionLines(hit.state, lines, mtime);
+				hit = { mtime, size, offset: size, remainder, state: hit.state, s: finishSessionState(hit.state) };
+				parsed.set(path, hit);
+			} else if (hit.mtime !== mtime) {
+				hit.mtime = mtime;
 			}
 			// A copy, so what callers set on it (title, pin, type) never sticks to the cached one.
 			if (hit.s) out.push({ ...hit.s, file: path });

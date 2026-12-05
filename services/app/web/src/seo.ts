@@ -32,6 +32,8 @@ export interface PageMeta {
 	noindex?: boolean;
 	/** Extra JSON-LD nodes for this page, added to the site's own graph. */
 	jsonLd?: object[];
+	/** The language of the page; English unless "zh" (see zh.ts). Adds hreflang links, and a zh canonical. */
+	lang?: "en" | "zh";
 	/** Breadcrumbs after Home, for BreadcrumbList JSON-LD. */
 	crumbs?: { name: string; path: string }[];
 }
@@ -41,12 +43,24 @@ export function head(base: string, page: PageMeta): string {
 	const url = `${base}/${page.path}`;
 	const title = page.path ? `${page.title} · ${SITE.name}` : page.title;
 	const root = new URL(`${base}/`).pathname.replace(/\/$/, "");
+	const zh = page.lang === "zh";
+	// The English twin of a /zh/ page lives at the same path without the prefix.
+	const enPath = zh ? page.path.replace(/^zh\/?/, "") : page.path;
+	const zhPath = zh ? page.path : `zh/${enPath}`;
+	const alternates = page.noindex
+		? []
+		: [
+				`<link rel="alternate" hreflang="en" href="${esc(`${base}/${enPath}`)}">`,
+				`<link rel="alternate" hreflang="zh" href="${esc(`${base}/${zhPath}`)}">`,
+				`<link rel="alternate" hreflang="x-default" href="${esc(`${base}/${enPath}`)}">`,
+			];
 	const tags = [
 		'<meta charset="utf-8">',
 		'<meta name="viewport" content="width=device-width,initial-scale=1">',
 		`<title>${esc(title)}</title>`,
 		`<meta name="description" content="${esc(page.description)}">`,
 		`<link rel="canonical" href="${esc(url)}">`,
+		...alternates,
 		page.noindex
 			? '<meta name="robots" content="noindex">'
 			: '<meta name="robots" content="index,follow,max-image-preview:large">',
@@ -59,7 +73,10 @@ export function head(base: string, page: PageMeta): string {
 		`<link rel="alternate" type="text/plain" href="${root}/llms.txt" title="llms.txt">`,
 		`<meta property="og:type" content="website">`,
 		`<meta property="og:site_name" content="${esc(SITE.name)}">`,
-		`<meta property="og:locale" content="${SITE.locale}">`,
+		`<meta property="og:locale" content="${zh ? "zh_CN" : SITE.locale}">`,
+		zh
+			? `<meta property="og:locale:alternate" content="${SITE.locale}">`
+			: `<meta property="og:locale:alternate" content="zh_CN">`,
 		`<meta property="og:url" content="${esc(url)}">`,
 		`<meta property="og:title" content="${esc(title)}">`,
 		`<meta property="og:description" content="${esc(page.description)}">`,
@@ -84,7 +101,7 @@ export function jsonLd(base: string, page: PageMeta): string {
 			url: home,
 			name: SITE.name,
 			description: SITE.description,
-			inLanguage: SITE.lang,
+			inLanguage: page.lang === "zh" ? "zh" : SITE.lang,
 			publisher: { "@id": `${home}#publisher` },
 		},
 		{
@@ -128,9 +145,11 @@ export function jsonLd(base: string, page: PageMeta): string {
 	}).replace(/</g, "\\u003c");
 }
 
-export const faqJsonLd = () => ({
+export const faqJsonLd = (
+	faq: readonly { q: string; a: string }[] = SITE.faq,
+) => ({
 	"@type": "FAQPage",
-	mainEntity: SITE.faq.map((f) => ({
+	mainEntity: faq.map((f) => ({
 		"@type": "Question",
 		name: f.q,
 		acceptedAnswer: { "@type": "Answer", text: f.a },
@@ -157,14 +176,27 @@ export function robotsTxt(base: string): string {
 	return `${ANSWER_CRAWLERS.map((ua) => `User-agent: ${ua}`).join("\n")}\n${rules}\nUser-agent: *\n${rules}\nSitemap: ${base}/sitemap.xml\n`;
 }
 
-export function sitemapXml(base: string, paths: string[], lastmod: string) {
+/** Paths with a Chinese twin at /zh/<path> list both, each with xhtml:link alternates (en, zh, x-default). */
+export function sitemapXml(
+	base: string,
+	paths: string[],
+	lastmod: string,
+	translated: string[] = [],
+) {
+	const entry = (loc: string, alts: string) =>
+		`<url><loc>${esc(loc)}</loc><lastmod>${lastmod}</lastmod>${alts}</url>`;
 	const urls = paths
-		.map(
-			(p) =>
-				`<url><loc>${esc(`${base}/${p}`)}</loc><lastmod>${lastmod}</lastmod></url>`,
-		)
+		.flatMap((p) => {
+			if (!translated.includes(p)) return [entry(`${base}/${p}`, "")];
+			const en = `${base}/${p}`;
+			const zh = `${base}/zh/${p}`;
+			const link = (l: string, h: string) =>
+				`<xhtml:link rel="alternate" hreflang="${l}" href="${esc(h)}"/>`;
+			const alts = link("en", en) + link("zh", zh) + link("x-default", en);
+			return [entry(en, alts), entry(zh, alts)];
+		})
 		.join("");
-	return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>\n`;
+	return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls}</urlset>\n`;
 }
 
 /** llms.txt (llmstxt.org): what the site is and where its useful pages are, for AI assistants. */

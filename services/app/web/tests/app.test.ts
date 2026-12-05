@@ -10,6 +10,29 @@ const rpc = (a: ReturnType<typeof createApp>, body: unknown) =>
 		body: JSON.stringify(body),
 	});
 
+describe("mcp server card", () => {
+	it("is served at both well-known paths and lists the tools the server has", async () => {
+		const listed = (await (
+			await rpc(app, { jsonrpc: "2.0", id: 1, method: "tools/list" })
+		).json()) as { result: { tools: { name: string }[] } };
+		for (const path of [
+			"/.well-known/mcp-server-card.json",
+			"/.well-known/mcp/server-card.json",
+		]) {
+			const res = await app.request(path);
+			expect(res.status).toBe(200);
+			const card = (await res.json()) as {
+				remotes: { url: string }[];
+				tools: { name: string }[];
+			};
+			expect(card.remotes[0]?.url).toBe("https://tool.test/mcp");
+			expect(card.tools.map((t) => t.name)).toEqual(
+				listed.result.tools.map((t) => t.name),
+			);
+		}
+	});
+});
+
 describe("pages", () => {
 	it("serves the home page with a policy that allows one script, by hash, and nothing inline", async () => {
 		const res = await app.request("/");
@@ -17,7 +40,7 @@ describe("pages", () => {
 		const csp = res.headers.get("content-security-policy") ?? "";
 		expect(csp).toContain("default-src 'none'");
 		expect(csp.match(/script-src ([^;]*)/)?.[1]).toMatch(
-			/^'sha256-[A-Za-z0-9+/=]+' https:\/\/flisk\.si https:\/\/flisk\.sh$/,
+			/^'sha256-[A-Za-z0-9+/=]+' 'sha256-[A-Za-z0-9+/=]+' https:\/\/flisk\.si https:\/\/flisk\.sh$/,
 		);
 		// the page counts visits (cookieless beacon), so the policy lets the script load and the beacon leave
 		expect(csp).toContain(
@@ -28,8 +51,12 @@ describe("pages", () => {
 		);
 		// every other page keeps the strict default: only the Flisk bar script may run
 		const about = await app.request("/about");
-		expect(about.headers.get("content-security-policy")).toContain(
-			"script-src https://flisk.si https://flisk.sh;",
+		expect(
+			about.headers
+				.get("content-security-policy")
+				?.match(/script-src ([^;]*)/)?.[1],
+		).toMatch(
+			/^'sha256-[A-Za-z0-9+/=]+' https:\/\/flisk\.si https:\/\/flisk\.sh$/,
 		);
 		expect(about.headers.get("content-security-policy")).toContain(
 			"connect-src https://analytics.flisk.si https://flisk.si;",
@@ -192,18 +219,18 @@ describe("Mac install", () => {
 		// no JavaScript: the link's own #mac-steps target is what shows the steps
 		expect(html).toContain(".dl .steps:target,.dl .steps.open{display:block}");
 		expect(html).toContain("Open <b>Terminal</b>");
-		// exactly one script, and the policy allows exactly that one by hash
+		// exactly two inline scripts (the language menu's and the Download button's), and the policy allows exactly those by hash
 		const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
-			(m) => m[1],
+			(m) => m[1] ?? "",
 		);
-		expect(scripts).toHaveLength(1);
+		expect(scripts).toHaveLength(2);
 		const { createHash } = await import("node:crypto");
-		const hash = `'sha256-${createHash("sha256").update(scripts[0]).digest("base64")}'`;
-		expect(res.headers.get("content-security-policy")).toContain(
-			`script-src ${hash}`,
-		);
-		expect(scripts[0]).toContain("navigator.clipboard.writeText");
-		expect(scripts[0]).toContain("data-cmd");
+		const hashOf = (s: string) =>
+			`'sha256-${createHash("sha256").update(s).digest("base64")}'`;
+		const csp = res.headers.get("content-security-policy") ?? "";
+		for (const s of scripts) expect(csp).toContain(hashOf(s));
+		const dl = scripts.find((s) => s.includes("navigator.clipboard.writeText"));
+		expect(dl).toContain("data-cmd");
 	});
 	it("keeps the command and the zip as other ways in", async () => {
 		const html = await (await app.request("/")).text();
@@ -378,6 +405,9 @@ describe("baseline security headers", () => {
 		const res = await app.request("/play");
 		expect(res.headers.get("content-security-policy")).toContain(
 			"frame-ancestors 'self' https://x.com",
+		);
+		expect(res.headers.get("content-security-policy")).toContain(
+			"https://games.flisk.si",
 		);
 		expect(res.headers.has("x-frame-options")).toBe(false);
 		expect(res.headers.get("strict-transport-security")).toContain("max-age=");

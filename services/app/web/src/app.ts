@@ -14,7 +14,8 @@ import {
 } from "./guard";
 import { installSteps } from "./install";
 import { DL_SCRIPT_HASH, INSTALL_SH } from "./install-mac";
-import { handleMcp } from "./mcp";
+import { LANG_SCRIPT_HASH } from "./lang";
+import { handleMcp, serverCard } from "./mcp";
 import { aboutPage, homePage, notFoundPage } from "./pages";
 import {
 	ICONS,
@@ -119,13 +120,19 @@ export function createApp(options: AppOptions = {}) {
 
 	// Pages
 	// The home page runs one script, the Download button's copy (install-mac.ts), named by its hash: nothing else may run.
+	const homeCsp = () =>
+		`default-src 'none'; script-src ${DL_SCRIPT_HASH} ${LANG_SCRIPT_HASH} https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si https://fonts.googleapis.com; font-src https://flisk.si https://fonts.gstatic.com; img-src 'self' https://flisk.si; media-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors https://analytics.flisk.si`;
 	app.get("/", (c) => {
-		c.header(
-			"content-security-policy",
-			`default-src 'none'; script-src ${DL_SCRIPT_HASH} https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si https://fonts.googleapis.com; font-src https://flisk.si https://fonts.gstatic.com; img-src 'self' https://flisk.si; media-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors https://analytics.flisk.si`,
-		);
+		c.header("content-security-policy", homeCsp());
 		return c.html(homePage(baseOf(c)));
 	});
+	// Chinese (Simplified), machine-written. English stays the default at /: there is no redirect by browser language.
+	app.get("/zh", (c) => c.redirect("/zh/", 301));
+	app.get("/zh/", (c) => {
+		c.header("content-security-policy", homeCsp());
+		return c.html(homePage(baseOf(c), "zh"));
+	});
+	app.get("/zh/about", (c) => c.html(aboutPage(baseOf(c), "zh")));
 	app.get("/about", (c) => c.html(aboutPage(baseOf(c))));
 	// For search engines and AI assistants
 	app.get("/robots.txt", (c) => c.text(robotsTxt(baseOf(c))));
@@ -135,7 +142,7 @@ export function createApp(options: AppOptions = {}) {
 	);
 	app.get("/sitemap.xml", (c) => {
 		const paths = ["", "about", "play"];
-		return c.body(sitemapXml(baseOf(c), paths, lastmod), 200, {
+		return c.body(sitemapXml(baseOf(c), paths, lastmod, ["", "about"]), 200, {
 			"content-type": "application/xml; charset=utf-8",
 		});
 	});
@@ -214,10 +221,15 @@ export function createApp(options: AppOptions = {}) {
 	app.get("/play", (c) => {
 		c.header(
 			"content-security-policy",
-			"default-src 'none'; script-src 'unsafe-inline' https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si https://fonts.googleapis.com; font-src https://flisk.si https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://x.com https://*.x.com https://twitter.com https://*.twitter.com",
+			"default-src 'none'; script-src 'unsafe-inline' https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si https://fonts.googleapis.com; font-src https://flisk.si https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://x.com https://*.x.com https://twitter.com https://*.twitter.com https://games.flisk.si",
 		);
 		return c.html(gamePage(baseOf(c)));
 	});
+	for (const path of [
+		"/.well-known/mcp-server-card.json",
+		"/.well-known/mcp/server-card.json",
+	])
+		app.get(path, (c) => c.json(serverCard(baseOf(c))));
 	app.get("/.well-known/security.txt", (c) => c.text(securityTxt(baseOf(c))));
 	for (const [name, file] of files)
 		app.get(`/${name}`, (c) =>

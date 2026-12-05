@@ -1,10 +1,12 @@
 // Run My Agents: a native macOS window around the local board (http://127.0.0.1:4100/).
 import AppKit
+import ServiceManagement
 import WebKit
 
 let port = 4100
 let boardURL = URL(string: "http://127.0.0.1:\(port)/")!
 let healthURL = URL(string: "http://127.0.0.1:\(port)/health")!
+let sessionsURL = URL(string: "http://127.0.0.1:\(port)/api/sessions")!
 // Where updates come from: the latest GitHub release and its Mac zip (built by .github/workflows/release-mac.yml).
 // The release page, not the API: the API allows 60 calls an hour per address without a login, and that ran out on a
 // network shared with other tools ("API rate limit exceeded"), so Check for Updates said GitHub did not answer.
@@ -22,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
   var statusItem: NSStatusItem!
   var server: Process?
   var updateItem: NSMenuItem!
+  var loginItems: [NSMenuItem] = []
   /** A downloaded, checked release waiting to replace this app: on quit, or now from the menu. */
   var staged: (app: URL, version: String)?
   var checking = false
@@ -43,6 +46,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
       guard let self, self.selfUpdates() else { return }
       // While it runs, download and stage only: restarting would kill the board mid-order. It installs on quit.
       DispatchQueue.global().async { self.checkRelease(manual: false, installNow: false, wait: 60) }
+    }
+    Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+      self?.refreshWaitingBadge()
     }
   }
 
@@ -317,7 +323,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     """
   }
 
-  func loadBoard() { web.load(URLRequest(url: boardURL)) }
+  func loadBoard() {
+    web.load(URLRequest(url: boardURL))
+    refreshWaitingBadge()
+  }
 
   @objc func reload() {
     if web.url?.host == "127.0.0.1" { web.reload() }
@@ -421,18 +430,60 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     }
     img.isTemplate = true
     statusItem.button?.image = img
+    statusItem.button?.imagePosition = .imageLeading
     statusItem.button?.toolTip = "Run My Agents"
     let m = NSMenu()
     m.addItem(withTitle: "Open board", action: #selector(showWindow), keyEquivalent: "")
     m.addItem(withTitle: "Reload", action: #selector(reload), keyEquivalent: "")
     m.addItem(withTitle: "Restart Board", action: #selector(restartBoard), keyEquivalent: "")
     updateItem = m.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
+    let login = m.addItem(withTitle: "Launch at Login", action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
+    loginItems.append(login)
+    syncLoginItems()
     m.addItem(.separator())
     m.addItem(withTitle: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
     statusItem.menu = m
   }
 
+  func refreshWaitingBadge() {
+    var req = URLRequest(url: sessionsURL)
+    req.timeoutInterval = 2
+    URLSession.shared.dataTask(with: req) { [weak self] data, resp, _ in
+      var waiting = 0
+      if let data, (resp as? HTTPURLResponse)?.statusCode == 200,
+         let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+         let sessions = json["sessions"] as? [[String: Any]] {
+        waiting = sessions.filter { ($0["awaiting"] as? Bool) == true }.count
+      }
+      DispatchQueue.main.async {
+        guard let self, let btn = self.statusItem?.button else { return }
+        self.statusItem.length = waiting > 0 ? NSStatusItem.variableLength : NSStatusItem.squareLength
+        btn.title = waiting > 0 ? " \(waiting)" : ""
+        btn.toolTip = waiting > 0 ? "Run My Agents (\(waiting) waiting)" : "Run My Agents"
+      }
+    }.resume()
+  }
+
   @objc func showWindow() { window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true) }
+
+  func syncLoginItems() {
+    let state: NSControl.StateValue = SMAppService.mainApp.status == .enabled ? .on : .off
+    loginItems.forEach { $0.state = state }
+  }
+
+  @objc func toggleLaunchAtLogin() {
+    let service = SMAppService.mainApp
+    do {
+      if service.status == .enabled {
+        try service.unregister()
+      } else {
+        try service.register()
+      }
+    } catch {
+      tell("Could not update Launch at Login", error.localizedDescription)
+    }
+    syncLoginItems()
+  }
 
   func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows f: Bool) -> Bool {
     if !f { showWindow() }; return true
@@ -444,7 +495,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     func sub(_ title: String, _ items: [NSMenuItem]) { let i = NSMenuItem(); let m = NSMenu(title: title); items.forEach(m.addItem); i.submenu = m; main.addItem(i) }
     func it(_ t: String, _ a: Selector?, _ k: String, _ mods: NSEvent.ModifierFlags = .command) -> NSMenuItem { let i = NSMenuItem(title: t, action: a, keyEquivalent: k); i.keyEquivalentModifierMask = mods; return i }
     sub("Run My Agents", [it("About Run My Agents", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), ""),
-      it("Check for Updates…", #selector(checkForUpdates), ""), .separator(),
+      it("Check for Updates…", #selector(checkForUpdates), ""),
+      { let i = it("Launch at Login", #selector(toggleLaunchAtLogin), ""); loginItems.append(i); return i }(), .separator(),
       it("Hide Run My Agents", #selector(NSApplication.hide(_:)), "h"), .separator(),
       it("Quit Run My Agents", #selector(NSApplication.terminate(_:)), "q")])
     sub("File", [it("Close Window", #selector(NSWindow.performClose(_:)), "w")])

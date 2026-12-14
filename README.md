@@ -78,7 +78,7 @@ sign in to, and it never leaves your computer.
 cd services/app/board && bun install && bun start
 ```
 
-Then open http://localhost:4100. It refreshes every 5 seconds. With [Flisk](https://github.com/flisk-sh/flisk), `flisk up` starts it as a local process.
+Then open http://localhost:4100. It refreshes every 5 seconds. With [Flisk](https://github.com/flisk-sh/flisk-cli), `flisk up` starts it as a local process.
 
 ## Token limits
 

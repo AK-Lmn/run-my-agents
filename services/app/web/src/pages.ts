@@ -200,7 +200,7 @@ ${head(base, meta)}
 <header class="top"><nav class="wrap" aria-label="Site"><a class="brand" href="${root}${zhPrefix}/"><img src="${root}/icon.svg" alt="" width="20" height="20"><span>${esc(SITE.name)}</span></a><a href="${root}${zhPrefix}/about">${t.about}</a><a href="${SITE.repo}">GitHub</a>${langPicker(root, meta.lang ?? "en", meta.noindex ? null : meta.path.replace(/^zh\/?/, ""))}<a class="play" href="${root}/play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8a.6.6 0 0 0 .9.5l7-4.4a.6.6 0 0 0 0-1L3.9 1.1a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>${t.play}</a></nav></header>
 <script>${LANG_SCRIPT}</script>
 <main>${body}</main>
-<footer><div class="wrap">${meta.lang === "zh" ? `MIT 许可证。由 <a href="${SITE.author.url}">${esc(SITE.author.name)}</a> 制作，通过 <a href="https://github.com/flisk-sh/flisk">Flisk</a> 在本地运行。<a href="${SITE.repo}">GitHub 源码</a>。` : `MIT licensed. Made by <a href="${SITE.author.url}">${esc(SITE.author.name)}</a> and run locally with <a href="https://github.com/flisk-sh/flisk">Flisk</a>. <a href="${SITE.repo}">Source on GitHub</a>.`}</div></footer>
+<footer><div class="wrap">${meta.lang === "zh" ? `MIT 许可证。由 <a href="${SITE.author.url}">${esc(SITE.author.name)}</a> 制作，通过 <a href="https://github.com/flisk-sh/flisk-cli">Flisk</a> 在本地运行。<a href="${SITE.repo}">GitHub 源码</a>。` : `MIT licensed. Made by <a href="${SITE.author.url}">${esc(SITE.author.name)}</a> and run locally with <a href="https://github.com/flisk-sh/flisk-cli">Flisk</a>. <a href="${SITE.repo}">Source on GitHub</a>.`}</div></footer>
 </body></html>`;
 }
 

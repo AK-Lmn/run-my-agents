@@ -18,6 +18,7 @@ jobs:
     with:
       url: https://run-my-agents.flisk.si
       directory: services/app/web
+      test: bun test services/app/web/tests
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

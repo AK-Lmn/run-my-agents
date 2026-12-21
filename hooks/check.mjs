@@ -17,7 +17,7 @@ const DIR = process.env.RUN_MY_AGENTS_DIR || join(homedir(), ".run-my-agents");
 const FILE = join(DIR, "claims.json");
 
 /** Positive finite minutes, else the documented default of 10 (#3). */
-function ttlMsFromEnv(raw = process.env.RUN_MY_AGENTS_TTL_MINUTES) {
+export function ttlMsFromEnv(raw = process.env.RUN_MY_AGENTS_TTL_MINUTES) {
   const minutes = raw === undefined || raw === "" ? 10 : Number(raw);
   if (!Number.isFinite(minutes) || minutes <= 0) return 10 * 60_000;
   return minutes * 60_000;

@@ -78,17 +78,24 @@ interface JsonRpcRequest {
 }
 
 /** Answers one JSON-RPC message (or a batch); undefined when nothing is to be sent back (notifications). */
-export async function handleMcp(body: unknown): Promise<unknown> {
+export async function handleMcp(
+	body: unknown,
+	/** Told the name of each known tool that is called. It must not throw or be waited for. */
+	onCall?: (tool: string) => void,
+): Promise<unknown> {
 	if (Array.isArray(body)) {
 		const answers = (
-			await Promise.all(body.map((m) => handleOne(m as JsonRpcRequest)))
+			await Promise.all(body.map((m) => handleOne(m as JsonRpcRequest, onCall)))
 		).filter((a) => a !== undefined);
 		return answers.length ? answers : undefined;
 	}
-	return handleOne(body as JsonRpcRequest);
+	return handleOne(body as JsonRpcRequest, onCall);
 }
 
-async function handleOne(message: JsonRpcRequest): Promise<unknown> {
+async function handleOne(
+	message: JsonRpcRequest,
+	onCall?: (tool: string) => void,
+): Promise<unknown> {
 	if (
 		!message ||
 		typeof message !== "object" ||
@@ -145,6 +152,7 @@ async function handleOne(message: JsonRpcRequest): Promise<unknown> {
 						message: `Unknown tool: ${String(params.name)}`,
 					},
 				};
+			onCall?.(tool.definition.name);
 			const out = await tool.run(
 				(params.arguments as Record<string, unknown>) ?? {},
 			);

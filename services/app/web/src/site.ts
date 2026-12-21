@@ -38,7 +38,7 @@ export const SITE = {
 		},
 		{
 			q: "What is stored, and where?",
-			a: "Only which session edited which file and when, in ~/.run-my-agents/claims.json on your computer. Nothing leaves your machine.",
+			a: "Only which session edited which file and when, in ~/.run-my-agents/claims.json on your computer. Nothing leaves your machine. The only thing this website keeps is a count of calls to its MCP tool: a tool name and a total in Cloudflare Durable Object storage, nothing about the call, public at /api/count.",
 		},
 		{
 			q: "What does it not catch yet?",

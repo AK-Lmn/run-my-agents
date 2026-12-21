@@ -28,6 +28,13 @@ import {
 import { SITE } from "./site";
 
 export interface AppOptions {
+	/** Told the name of each known tool that is called (the Worker counts them). It must not throw or be waited for. */
+	onCall?: (
+		tool: string,
+		run: { waitUntil(p: Promise<unknown>): void },
+	) => void;
+	/** The number of MCP tool calls so far; undefined when it cannot be read. */
+	totalCalls?: () => Promise<number | undefined>;
 	/** The address people use, ending in a slash. Without it, each request's own address (see baseOf). */
 	publicUrl?: string;
 	proxy?: ProxyMode;
@@ -254,6 +261,14 @@ export function createApp(options: AppOptions = {}) {
 	app.get("/mcp", (c) =>
 		c.text("Send MCP requests with POST.", 405, { allow: "POST" }),
 	);
+	// What GEL's endowment check reads: the number of MCP tool calls so far.
+	app.get("/api/count", async (c) => {
+		const made = await options.totalCalls?.();
+		return made === undefined
+			? c.json({ error: "Count unavailable" }, 503)
+			: c.json({ made });
+	});
+
 	app.post("/mcp", async (c) => {
 		const wait = limited(c);
 		if (wait > 0)
@@ -278,7 +293,18 @@ export function createApp(options: AppOptions = {}) {
 				400,
 			);
 		}
-		const answer = await handleMcp(body);
+		// GEL's own checks (user agent "gel-...") are not someone using a tool.
+		let run: { waitUntil(p: Promise<unknown>): void } | undefined;
+		try {
+			run = c.executionCtx; // throws where there is none (the Bun server)
+		} catch {}
+		const ours = c.req.header("user-agent")?.startsWith("gel-");
+		const answer = await handleMcp(
+			body,
+			run && !ours && options.onCall
+				? (tool) => options.onCall?.(tool, run)
+				: undefined,
+		);
 		return answer === undefined ? c.body(null, 202) : c.json(answer);
 	});
 

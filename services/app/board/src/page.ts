@@ -397,7 +397,7 @@ body.dnd .grp[data-grp="Pinned"],body.dnd .grp[data-grp="Closed"]{outline:1px da
 .msg .rich{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-size:13px;line-height:1.4;color:#d4d4d9;letter-spacing:0}.msg .rich p{margin:0 0 6px}.msg .rich ul,.msg .rich ol{margin:2px 0 6px;padding-left:24px}.msg .rich li{margin:2px 0}.msg .rich li::marker{color:#d4d4d9}.msg .rich strong,.msg .rich b{font-weight:600;color:#e1e1e4}.msg .rich :not(pre)>code{font-size:.9em;padding:1px 6px}.msg .rich .mh1,.msg .rich .mh2,.msg .rich .mh3,.msg .rich .mh4{font-size:14px;font-weight:500;margin:10px 0 4px}
 
 .prc.lnc{color:#93c5fd;background:rgba(96,165,250,.14)}.prc.lnc svg{width:10px;height:10px}
-.prc{display:inline-flex;align-items:center;gap:4px;font:600 10px var(--mono);border-radius:var(--r-chip);padding:2px 6px;cursor:pointer;color:#6ee7a0;background:rgba(34,197,94,.14)}.prc svg{width:10px;height:10px}.prc em{font-style:normal;opacity:.7}.prc.draft{color:#a1a1aa;background:rgba(161,161,170,.14)}.prc.merged{color:#c4b5fd;background:rgba(167,139,250,.16)}.prc.closed{color:#fca5a5;background:rgba(248,113,113,.14)}
+.prc{display:inline-flex;align-items:center;gap:4px;font:600 10px var(--mono);border-radius:var(--r-chip);padding:2px 6px;cursor:pointer;color:#6ee7a0;background:rgba(34,197,94,.14)}.prc svg{width:10px;height:10px}.prc.qch{cursor:default;color:#fbbf24;background:rgba(251,191,36,.14)}.prc em{font-style:normal;opacity:.7}.prc.draft{color:#a1a1aa;background:rgba(161,161,170,.14)}.prc.merged{color:#c4b5fd;background:rgba(167,139,250,.16)}.prc.closed{color:#fca5a5;background:rgba(248,113,113,.14)}
 .ck{width:6px;height:6px;border-radius:50%;display:inline-block;margin-left:2px}.ck.pass{background:#22c55e}.ck.fail{background:#ef4444}.ck.pending{background:#f59e0b;animation:thp2 1.4s ease-in-out infinite}@keyframes thp2{50%{opacity:.35}}
 
 /* Model picker: readable, centred, each model in its own colour. */
@@ -647,6 +647,7 @@ function SideRow({s}){const unread=!(s.id in seen)?0:s.feed.filter(x=>x.at>seen[
  H("div",{class:"avc"},face(s,36),H("span",{class:"rl",style:"color:"+s.face.color+";background:color-mix(in srgb,"+s.face.color+" 18%,transparent)"},s.role)),
  H("div",{class:"t"},H("b",{class:"nm"},s.title||"Untitled session"),
   H("span",{class:"meta"},H("span",{class:"ag "+s.agent},AGENT_BADGE[s.agent]),mtag(s),ago(Date.now()-s.updatedAt),prRow(s),
+   (s.queue&&s.queue.length)?H("span",{class:"prc qch","data-qchip":s.id,title:s.queue.length+" message"+(s.queue.length>1?"s":"")+" waiting to be sent to this agent"},s.queue.length+" queued"):null,
    s.links?H("span",{class:"prc lnc","data-links":s.id,title:s.links+" link"+(s.links>1?"s":"")+" in this chat. Hover to see them"},ico(IC.link),s.links):null,rowAct(s)),
   H("small",null,[s.doing||"",kt(s.tokens.used)+" tok"+(limFor(s)?" / "+kt(limFor(s)):"")].filter(Boolean).join(" · "))),
  unread>0&&s.id!==sel?H("span",{class:"badge"},unread):null)}

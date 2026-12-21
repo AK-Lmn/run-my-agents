@@ -80,5 +80,8 @@
     "vite-client-types": "report"
   },
   "status": "active",
-  "owner": "@odykyi"
+  "owner": "@odykyi",
+  "mcp_server": {
+    "url": "https://run-my-agents.flisk.si/mcp"
+  }
 }

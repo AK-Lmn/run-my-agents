@@ -218,3 +218,22 @@ test("missing or unreadable transcript_path does not break the warning", () => {
   const claimJson = JSON.parse(reason.split("run-my-agents-claim: ")[1]);
   assert.equal(claimJson.latestMessage, null);
 });
+
+test("two live sessions in one working folder get one worktree note, once per pair (#10)", () => {
+  const { dir, cwd } = setup();
+  const noteOf = (out) => (out ? JSON.parse(out).hookSpecificOutput.additionalContext : "");
+  assert.equal(runHook(dir, edit("aaaa1111", join(cwd, "a.ts"), cwd)), "");
+  const note = noteOf(runHook(dir, edit("bbbb2222", join(cwd, "b.ts"), cwd)));
+  assert.match(note, /git worktree add/);
+  assert.match(note, /aaaa1111/);
+  assert.equal(runHook(dir, edit("bbbb2222", join(cwd, "c.ts"), cwd)), "", "same pair is not told twice");
+  assert.equal(runHook(dir, edit("aaaa1111", join(cwd, "d.ts"), cwd)), "", "the other side of the pair is not told again");
+});
+
+test("sessions in different folders get no worktree note (#10)", () => {
+  const { dir, cwd } = setup();
+  const other = join(cwd, "..", "other");
+  mkdirSync(other);
+  runHook(dir, edit("aaaa1111", join(cwd, "a.ts"), cwd));
+  assert.equal(runHook(dir, edit("bbbb2222", join(other, "b.ts"), other)), "");
+});

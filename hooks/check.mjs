@@ -213,12 +213,38 @@ function main() {
   }
   if (!block) claims[file] = { session, at: now, cwd, branch: branchOf(cwd), ...(input.transcript_path ? { transcript: input.transcript_path } : {}) };
 
+  // Two live sessions in one checkout also fight over `git add`, branch switches and the index (#10). Note it once per
+  // pair; the pair stays "told" for as long as both keep claiming, so the note does not come back every TTL.
+  let sharedWith = "";
+  if (!block) {
+    for (const claim of Object.values(claims)) {
+      if (claim.session === session || claim.cwd !== cwd) continue;
+      const key = `${session}|cwd|${claim.session}`;
+      const reverse = `${claim.session}|cwd|${session}`;
+      if (!warned[key] && !warned[reverse]) sharedWith = sharedWith || claim.session;
+      warned[key] = now;
+    }
+  }
+
   const tmp = `${FILE}.${process.pid}.tmp`;
   writeFileSync(tmp, JSON.stringify({ claims, warned }, null, 2));
   renameSync(tmp, FILE);
   unlock();
 
   debug(block ? "warned" : "claimed", session, file, block ? `held by ${other.session}` : "");
+  if (sharedWith) {
+    process.stdout.write(
+      JSON.stringify({
+        hookSpecificOutput: {
+          hookEventName: "PreToolUse",
+          additionalContext:
+            `Run My Agents: another Claude session (${sharedWith.slice(0, 8)}) is also editing in ${cwd}. ` +
+            "Two sessions in one checkout fight over `git add`, branch switches and the index. " +
+            "Suggest `git worktree add ../<name> -b <branch>` for the second session. This note is shown once for this pair.",
+        },
+      }),
+    );
+  }
   if (!block) return;
   const where = other.branch ? ` on branch ${other.branch}` : "";
   const drops = Math.max(1, Math.ceil((other.at + TTL_MS - now) / 60_000));

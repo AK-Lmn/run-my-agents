@@ -64,6 +64,14 @@ jobs:
         with:
           node-version: 22
       - run: bash test/test.sh
+      # Biome (the version services/app/web pins) lints hooks/*.mjs (#14).
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.3
+      - name: Lint hooks
+        run: |
+          (cd services/app/web && bun install --frozen-lockfile --ignore-scripts)
+          services/app/web/node_modules/.bin/biome lint hooks
 
   board:
     name: Board

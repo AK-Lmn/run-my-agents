@@ -14,7 +14,7 @@ follow() {
 		[ "$before" = "$(git rev-parse origin/main)" ] && continue
 		git merge --ff-only --quiet origin/main || continue
 		echo "live: now on $(git log --oneline -1)"
-		git diff --quiet "$before" HEAD -- ../../../bun.lock || bun install
+		git diff --quiet "$before" HEAD -- ../../../bun.lock || bun install --ignore-scripts
 	done
 }
 

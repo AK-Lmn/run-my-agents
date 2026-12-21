@@ -33,7 +33,7 @@ if $release; then
   done
   lipo -create "$out/tmp/RunMyAgents-arm64" "$out/tmp/RunMyAgents-x86_64" -output "$app/Contents/MacOS/RunMyAgents"
   # The board as one executable per architecture, joined into a universal binary.
-  (cd "$board" && bun install --frozen-lockfile >/dev/null 2>&1 || bun install >/dev/null)
+  (cd "$board" && bun install --ignore-scripts --frozen-lockfile >/dev/null 2>&1 || bun install --ignore-scripts >/dev/null)
   for t in arm64 x64; do
     (cd "$board" && bun build --compile --minify --target="bun-darwin-$t" src/index.ts --outfile "$out/tmp/board-$t" >/dev/null)
   done

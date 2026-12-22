@@ -515,7 +515,7 @@ export async function linkPreview(url: string, get: typeof fetch = fetch): Promi
 			const tag = html.match(re)?.[0];
 			return tag?.match(/content=["']([^"']*)["']/i)?.[1];
 		};
-		const un = (x?: string) => x?.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim() || undefined;
+		const un = (x?: string) => x?.replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim() || undefined;
 		let image = un(meta("og:image") ?? meta("twitter:image"));
 		if (image) image = new URL(image, r.url || url).href;
 		card = {

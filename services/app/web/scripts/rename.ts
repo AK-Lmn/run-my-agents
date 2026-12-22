@@ -1,7 +1,7 @@
 // Makes the template yours: the product name, its domain and its GitHub repository, everywhere they appear.
 //   bun run rename --name "Acme" --domain acme.example.com --repo you/acme
 // Then edit the tagline, description and FAQ in src/site.ts, replace src/install.ts with your tool, change
-// brand/*.svg and run `bun run icons`.
+// brand/og.svg and run `bun run icons`.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -41,14 +41,6 @@ const FILES: Record<string, [string, string][]> = {
 		[`>${FROM.name}<`, `>${name}<`],
 		[`aria-label="${FROM.name}`, `aria-label="${name}`],
 		[FROM.domain, domain],
-	],
-	"services/app/web/brand/icon.svg": [
-		[`>${FROM.name}<`, `>${name}<`],
-		[`aria-label="${FROM.name}`, `aria-label="${name}`],
-	],
-	"services/app/web/brand/icon-full.svg": [
-		[`>${FROM.name}<`, `>${name}<`],
-		[`aria-label="${FROM.name}`, `aria-label="${name}`],
 	],
 	"render.yaml": [
 		["    # domains:\n    #   - ", "    domains:\n      - "],

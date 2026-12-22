@@ -128,7 +128,7 @@ export function createApp(options: AppOptions = {}) {
 	// Pages
 	// The home page runs one script, the Download button's copy (install-mac.ts), named by its hash: nothing else may run.
 	const homeCsp = () =>
-		`default-src 'none'; script-src ${DL_SCRIPT_HASH} ${LANG_SCRIPT_HASH} https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si https://fonts.googleapis.com; font-src https://flisk.si https://fonts.gstatic.com; img-src 'self' https://flisk.si; media-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors https://analytics.flisk.si`;
+		`default-src 'none'; script-src ${DL_SCRIPT_HASH} ${LANG_SCRIPT_HASH} https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'self' 'unsafe-inline' https://flisk.si; font-src 'self' https://flisk.si; img-src 'self' https://flisk.si; media-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors https://analytics.flisk.si`;
 	app.get("/", (c) => {
 		c.header("content-security-policy", homeCsp());
 		return c.html(homePage(baseOf(c)));
@@ -228,7 +228,7 @@ export function createApp(options: AppOptions = {}) {
 	app.get("/play", (c) => {
 		c.header(
 			"content-security-policy",
-			"default-src 'none'; script-src 'unsafe-inline' https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si https://fonts.googleapis.com; font-src https://flisk.si https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://x.com https://*.x.com https://twitter.com https://*.twitter.com https://games.flisk.si",
+			"default-src 'none'; script-src 'unsafe-inline' https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'self' 'unsafe-inline' https://flisk.si; font-src 'self' https://flisk.si; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://x.com https://*.x.com https://twitter.com https://*.twitter.com https://games.flisk.si",
 		);
 		return c.html(gamePage(baseOf(c)));
 	});

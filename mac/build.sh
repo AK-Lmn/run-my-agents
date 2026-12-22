@@ -14,16 +14,8 @@ version="${RUN_MY_AGENTS_VERSION:-$(git -C "$here" describe --tags --abbrev=0 --
 version="${version#v}"
 rm -rf "$app"; mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$out/tmp"
 
-# icon
-swiftc -O "$here/icon/render-icon.swift" -o "$out/tmp/render-icon"
-"$out/tmp/render-icon" "$out/tmp/icon-1024.png"
-set_dir="$out/tmp/AppIcon.iconset"; rm -rf "$set_dir"; mkdir -p "$set_dir"
-for s in 16 32 128 256 512; do
-  sips -z $s $s "$out/tmp/icon-1024.png" --out "$set_dir/icon_${s}x${s}.png" >/dev/null
-  d=$((s*2)); sips -z $d $d "$out/tmp/icon-1024.png" --out "$set_dir/icon_${s}x${s}@2x.png" >/dev/null
-done
-iconutil -c icns "$set_dir" -o "$app/Contents/Resources/AppIcon.icns"
-cp "$out/tmp/icon-1024.png" "$here/icon/icon-1024.png"
+# icon: drawn and built in flisk-sh/flisk-emoji, delivered here by a GEL pull request
+cp "$here/icon/AppIcon.icns" "$app/Contents/Resources/AppIcon.icns"
 
 # binary (bake the board dir)
 sed "s|__BAKED_BOARD_DIR__|$board|" "$here/RunMyAgents.swift" > "$out/tmp/main.swift"

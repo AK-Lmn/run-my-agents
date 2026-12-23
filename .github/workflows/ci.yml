@@ -89,6 +89,8 @@ jobs:
           bun-version: 1.4.3
       - run: bun install --frozen-lockfile --ignore-scripts
       - run: bun run typecheck
+      - name: Bundled fonts match flisk-themes
+        run: bun scripts/fonts.ts --check
       - run: bun test
       # The eval itself calls paid models and runs by hand; its grader is plain logic and runs here.
       - name: Eval grader (evals/kitchen-steps)

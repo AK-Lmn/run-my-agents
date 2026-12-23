@@ -11,7 +11,7 @@ import { Hono } from "hono";
 import { lowerModel, readLimits, setProjectModel, writeLimits, readHooked } from "../../../../hooks/limits.mjs";
 import { AGENTS } from "../../web/src/avatars";
 import { PAGE } from "./page";
-import { GEIST, GEIST_MONO } from "./fonts.generated";
+import { FONT_FILES } from "./fonts.generated";
 import { addPending, applyHidden, applyNames, applyRoles, applyTune, dataDir, EFFORTS, forgetSession, MODES, readOrder, ROLES, setHidden, setName, setOrder, setPin, setRole, setTune, TUNE_MODELS } from "./prefs";
 import { findClashes, guessRole, readAllSessions, diffStat, sessionDirectories, type Session } from "./sessions";
 import { KITCHEN_AGENTS } from "./kitchen/agents";
@@ -48,11 +48,8 @@ export function safeName(name: string): string {
 	return base || "file";
 }
 
-/** The page's font, Geist and Geist Mono by Vercel (SIL Open Font License), served from the app so it works offline. */
-const FONTS = new Map<string, Buffer>([
-	["geist.woff2", Buffer.from(GEIST, "base64")],
-	["geist-mono.woff2", Buffer.from(GEIST_MONO, "base64")],
-]);
+/** Flisk Sans and JetBrains Mono (scripts/fonts.ts), served from the app so the board works offline. */
+const FONTS = new Map(Object.entries(FONT_FILES).map(([name, data]) => [name, Buffer.from(data, "base64")]));
 
 /** Sessions with a message on its way, so a second send waits for the first reply. */
 const sending = new Set<string>();

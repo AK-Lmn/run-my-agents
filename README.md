@@ -141,7 +141,7 @@ Click the paperclip in the message box, drop files anywhere on the board, or pas
 
 ## Fonts
 
-The board uses [Geist and Geist Mono](https://vercel.com/font) by Vercel, bundled in the app (SIL Open Font License 1.1, see `services/app/board/fonts/LICENSE-Geist.txt`), so it looks the same offline.
+The board uses Flisk Sans and JetBrains Mono from [flisk-themes](https://github.com/flisk-sh/flisk-themes), bundled in the app so it looks the same offline (SIL Open Font License 1.1, see `services/app/board/fonts/`).
 
 ## Why was my edit stopped?
 

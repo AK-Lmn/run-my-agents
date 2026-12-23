@@ -1,3 +1,4 @@
+import { FONT_CSS } from "./font-css.generated";
 // The board's one page: a Discord-style sidebar of agents (30%) and the selected agent's channel. It loads
 // /api/sessions every 3 seconds and draws everything in the browser, so selection and folds survive refreshes.
 //
@@ -17,11 +18,10 @@ const PREACT = (PREACT_UMD as unknown as string).replace(/\/\/# sourceMappingURL
 
 export const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Run My Agents</title><style>
-@font-face{font-family:"Geist";src:url(fonts/geist.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
-@font-face{font-family:"Geist Mono";src:url(fonts/geist-mono.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+${FONT_CSS}
 :root{color-scheme:dark;--r-app:22px;--p1:8px;--r-panel:calc(var(--r-app) - var(--p1));--p2:6px;--r-row:calc(var(--r-panel) - var(--p2));--p3:4px;--r-chip:calc(var(--r-row) - var(--p3));
 --text:#ececf1;--muted:rgba(236,236,241,.55);--line:rgba(255,255,255,.07);--green:#22c55e;--mint:#6ee7a0;--amber:#f59e0b;
---body:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace}
+--body:"Flisk Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
 html{font-family:var(--body)}body{background:#06060a;color:var(--text);font:13px/1.5 var(--body);-webkit-font-smoothing:antialiased;padding:var(--p1)}
 .app{height:100%;display:grid;grid-template-columns:30% minmax(0,1fr);gap:var(--p1);padding:var(--p1);border-radius:var(--r-app);background:linear-gradient(120deg,#0b0b12,#10101a,#0c1210,#0b0b12);background-size:300% 300%;animation:bg 14s ease infinite;box-shadow:inset 0 0 0 1px var(--line)}
@@ -394,7 +394,7 @@ body.dnd .grp[data-grp="Pinned"],body.dnd .grp[data-grp="Closed"]{outline:1px da
 @media (max-width:520px){.side{max-height:24vh}.meter{display:none}#hd .hb,#hd .mc{display:none}.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.chips>*{flex:none}}
 
 /* Chat text reads like the Claude app: system font, larger, airy. */
-.msg .rich{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;font-size:13px;line-height:1.4;color:#d4d4d9;letter-spacing:0}.msg .rich p{margin:0 0 6px}.msg .rich ul,.msg .rich ol{margin:2px 0 6px;padding-left:24px}.msg .rich li{margin:2px 0}.msg .rich li::marker{color:#d4d4d9}.msg .rich strong,.msg .rich b{font-weight:600;color:#e1e1e4}.msg .rich :not(pre)>code{font-size:.9em;padding:1px 6px}.msg .rich .mh1,.msg .rich .mh2,.msg .rich .mh3,.msg .rich .mh4{font-size:14px;font-weight:500;margin:10px 0 4px}
+.msg .rich{font-family:var(--body);font-size:13px;line-height:1.4;color:#d4d4d9;letter-spacing:0}.msg .rich p{margin:0 0 6px}.msg .rich ul,.msg .rich ol{margin:2px 0 6px;padding-left:24px}.msg .rich li{margin:2px 0}.msg .rich li::marker{color:#d4d4d9}.msg .rich strong,.msg .rich b{font-weight:600;color:#e1e1e4}.msg .rich :not(pre)>code{font-size:.9em;padding:1px 6px}.msg .rich .mh1,.msg .rich .mh2,.msg .rich .mh3,.msg .rich .mh4{font-size:14px;font-weight:500;margin:10px 0 4px}
 
 .prc.lnc{color:#93c5fd;background:rgba(96,165,250,.14)}.prc.lnc svg{width:10px;height:10px}
 .prc{display:inline-flex;align-items:center;gap:4px;font:600 10px var(--mono);border-radius:var(--r-chip);padding:2px 6px;cursor:pointer;color:#6ee7a0;background:rgba(34,197,94,.14)}.prc svg{width:10px;height:10px}.prc.qch{cursor:default;color:#fbbf24;background:rgba(251,191,36,.14)}.prc em{font-style:normal;opacity:.7}.prc.draft{color:#a1a1aa;background:rgba(161,161,170,.14)}.prc.merged{color:#c4b5fd;background:rgba(167,139,250,.16)}.prc.closed{color:#fca5a5;background:rgba(248,113,113,.14)}
@@ -500,7 +500,7 @@ textarea,input[type="text"],input:not([type]),.rnm{cursor:text}
 .pp .pfoot{display:flex;justify-content:space-between}.pp .pbtn.dng{color:#f87171}.pp .pbtn.dng.arm{background:#b91c1c;color:#fff}.pp .pbtn.dng.off{opacity:.45}
 /* Plain design: a light, GitHub-style developer UI. System font, grey borders, no mascots, glow, gradient or motion.
    Every background is cleared first, then each surface gets one flat colour. */
-body.plain{--text:#1f2328;--muted:#59636e;--line:#d1d9e0;--green:#1a7f37;--mint:#1a7f37;--body:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace;color-scheme:light;background:#fff;color:var(--text);padding:0;font-family:var(--body)}
+body.plain{--text:#1f2328;--muted:#59636e;--line:#d1d9e0;--green:#1a7f37;--mint:#1a7f37;color-scheme:light;background:#fff;color:var(--text);padding:0;font-family:var(--body)}
 body.plain *,body.plain *::before,body.plain *::after{animation:none!important;transition:none!important;text-shadow:none!important;box-shadow:none!important;filter:none!important}
 body.plain :where(*:not(.th,.dot,.badge,.swt,.pbar i)){background:transparent!important}
 body.plain *{-webkit-text-fill-color:initial}
@@ -989,7 +989,7 @@ async function bowl(el,s0){const T=await three();if(!el.isConnected)return;const
  const pit=new T.Mesh(new T.PlaneGeometry(5,3),new T.MeshStandardMaterial({color:0x08080b}));pit.position.set(0,1.2,-29.2);SC.add(pit);
  const pg=new T.LatheGeometry([[0,0],[.19,.02],[.27,.25],[.26,.55],[.17,.85],[.11,1.05],[.13,1.25],[.12,1.4],[.06,1.5],[0,1.52]].map(a=>new T.Vector2(a[0],a[1])),28),pm=new T.MeshStandardMaterial({color:0xf8f6f0,roughness:.18,metalness:.05}),sm=new T.MeshStandardMaterial({color:0xd63a3a,roughness:.3});
  const SP=[[0,0],[-.32,-.55],[.32,-.55],[-.64,-1.1],[0,-1.1],[.64,-1.1],[-.96,-1.65],[-.32,-1.65],[.32,-1.65],[.96,-1.65]];
- const lab=t=>{const c=document.createElement("canvas");c.width=320;c.height=72;const g=c.getContext("2d");g.fillStyle="rgba(12,12,18,.82)";g.beginPath();g.roundRect?g.roundRect(0,0,320,72,18):g.rect(0,0,320,72);g.fill();g.fillStyle="#fff";g.font="600 32px -apple-system,system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(t.length>16?t.slice(0,15)+"…":t,160,38);const m=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));m.scale.set(1.15,.26,1);return m};
+ const lab=t=>{const c=document.createElement("canvas");c.width=320;c.height=72;const g=c.getContext("2d");g.fillStyle="rgba(12,12,18,.82)";g.beginPath();g.roundRect?g.roundRect(0,0,320,72,18):g.rect(0,0,320,72);g.fill();g.fillStyle="#fff";g.font="600 32px 'Flisk Sans',system-ui,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(t.length>16?t.slice(0,15)+"…":t,160,38);const m=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));m.scale.set(1.15,.26,1);return m};
  let pins=[],shadow,st,bp=new T.Vector3();
  const setup=()=>{pins.forEach(q=>SC.remove(q.g));if(shadow)SC.remove(shadow);pins=[];const plan=(cur().plan||[]).slice(0,10);
   plan.forEach((t,i)=>{const g=new T.Group();const m=new T.Mesh(pg,pm);m.castShadow=true;g.add(m);const sb=new T.Mesh(new T.CylinderGeometry(.115,.12,.07,24),sm);sb.position.y=1.12;g.add(sb);const l=lab(t.text);l.position.y=2.0;SC.add(l);g.position.set(SP[i][0],0,-26+SP[i][1]);SC.add(g);

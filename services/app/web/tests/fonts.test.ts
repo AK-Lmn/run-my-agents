@@ -70,7 +70,7 @@ describe("Flisk Sans", () => {
 		);
 		const demo = await (await app.request("/demo/")).text();
 		expect(demo).toContain('--body:"Flisk Sans",system-ui');
-		expect(demo).toContain("--mono:ui-monospace");
+		expect(demo).toContain('--mono:"JetBrains Mono",ui-monospace');
 	});
 
 	it("tells visitors that GitHub receives their IP address", async () => {

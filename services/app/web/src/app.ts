@@ -190,7 +190,7 @@ export function createApp(options: AppOptions = {}) {
 	// The live board demo: the real board page, answering its own API from made-up sessions (see scripts/demo.ts).
 	// It runs JavaScript, so it gets its own policy, and only this site may frame it.
 	const demoCsp =
-		"default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://flisk.si; img-src 'self' data:; font-src https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+		"default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://flisk.si https://flisk.sh; style-src 'unsafe-inline' https://flisk.si; img-src 'self' data: https://flisk.si; font-src https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; connect-src https://analytics.flisk.si";
 	app.get("/demo", (c) => c.redirect("/demo/", 301));
 	app.get("/demo/", (c) => {
 		c.header("content-security-policy", demoCsp);
@@ -217,7 +217,7 @@ export function createApp(options: AppOptions = {}) {
 	app.get("/play", (c) => {
 		c.header(
 			"content-security-policy",
-			"default-src 'none'; script-src 'unsafe-inline' https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'self' 'unsafe-inline' https://flisk.si; font-src https://flisk.si https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://x.com https://*.x.com https://twitter.com https://*.twitter.com https://games.flisk.si",
+			"default-src 'none'; script-src 'unsafe-inline' https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'self' 'unsafe-inline' https://flisk.si; font-src https://flisk.si https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://x.com https://*.x.com https://twitter.com https://*.twitter.com https://games.flisk.si; img-src https://flisk.si",
 		);
 		return c.html(gamePage(baseOf(c)));
 	});

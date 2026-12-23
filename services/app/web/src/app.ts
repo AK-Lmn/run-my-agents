@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Hono } from "hono";
 import { ASSETS } from "./assets.generated";
-import { DEMO_FONTS, DEMO_HTML } from "./demo.generated";
+import { DEMO_HTML } from "./demo.generated";
 import { gamePage } from "./game";
 import {
 	clientIp,
@@ -128,7 +128,7 @@ export function createApp(options: AppOptions = {}) {
 	// Pages
 	// The home page runs one script, the Download button's copy (install-mac.ts), named by its hash: nothing else may run.
 	const homeCsp = () =>
-		`default-src 'none'; script-src ${DL_SCRIPT_HASH} ${LANG_SCRIPT_HASH} https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'self' 'unsafe-inline' https://flisk.si; font-src 'self' https://flisk.si; img-src 'self' https://flisk.si; media-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors https://analytics.flisk.si`;
+		`default-src 'none'; script-src ${DL_SCRIPT_HASH} ${LANG_SCRIPT_HASH} https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'self' 'unsafe-inline' https://flisk.si; font-src https://flisk.si https://raw.githubusercontent.com; img-src 'self' https://flisk.si; media-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors https://analytics.flisk.si`;
 	app.get("/", (c) => {
 		c.header("content-security-policy", homeCsp());
 		return c.html(homePage(baseOf(c)));
@@ -190,23 +190,12 @@ export function createApp(options: AppOptions = {}) {
 	// The live board demo: the real board page, answering its own API from made-up sessions (see scripts/demo.ts).
 	// It runs JavaScript, so it gets its own policy, and only this site may frame it.
 	const demoCsp =
-		"default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+		"default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'unsafe-inline' https://flisk.si; img-src 'self' data:; font-src https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
 	app.get("/demo", (c) => c.redirect("/demo/", 301));
 	app.get("/demo/", (c) => {
 		c.header("content-security-policy", demoCsp);
 		c.header("x-robots-tag", "noindex");
 		return c.html(DEMO_HTML);
-	});
-	const demoFonts = Object.fromEntries(
-		Object.entries(DEMO_FONTS).map(([k, v]) => [k, Buffer.from(v, "base64")]),
-	);
-	app.get("/demo/fonts/:file", (c) => {
-		const font = demoFonts[c.req.param("file")];
-		if (!font) return c.notFound();
-		return c.body(font as unknown as Uint8Array<ArrayBuffer>, 200, {
-			"content-type": "font/woff2",
-			"cache-control": "public, max-age=31536000, immutable",
-		});
 	});
 	// The kitchen behind the home page's hero, a screenshot of the board's Kitchen tab.
 	const heroKitchen = images.heroKitchen;
@@ -228,7 +217,7 @@ export function createApp(options: AppOptions = {}) {
 	app.get("/play", (c) => {
 		c.header(
 			"content-security-policy",
-			"default-src 'none'; script-src 'unsafe-inline' https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'self' 'unsafe-inline' https://flisk.si; font-src 'self' https://flisk.si; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://x.com https://*.x.com https://twitter.com https://*.twitter.com https://games.flisk.si",
+			"default-src 'none'; script-src 'unsafe-inline' https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'self' 'unsafe-inline' https://flisk.si; font-src https://flisk.si https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://x.com https://*.x.com https://twitter.com https://*.twitter.com https://games.flisk.si",
 		);
 		return c.html(gamePage(baseOf(c)));
 	});

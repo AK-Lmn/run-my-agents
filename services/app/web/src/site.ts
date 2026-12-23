@@ -46,3 +46,12 @@ export const SITE = {
 		},
 	],
 } as const;
+
+/** The one shared typeface stylesheet. The woff2 files come from raw.githubusercontent.com; nothing is copied here. */
+export const FLISK_SANS_LINK =
+	'<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">';
+/** Said on every page, because GitHub sees the visitor's IP address when the font loads. */
+export const FONT_NOTE = {
+	en: "The typeface Flisk Sans loads from GitHub (raw.githubusercontent.com, stylesheet from flisk.si), so GitHub receives your IP address.",
+	zh: "字体 Flisk Sans 从 GitHub 加载（raw.githubusercontent.com，样式表来自 flisk.si），因此 GitHub 会收到你的 IP 地址。",
+};

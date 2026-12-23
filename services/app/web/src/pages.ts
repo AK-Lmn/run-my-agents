@@ -1,12 +1,12 @@
 // The pages, rendered on the server with no JavaScript (the Content-Security-Policy allows none): home, about with
 // the FAQ, and not found. Each one passes its own PageMeta to head(), which writes every SEO tag. The look is the
-// roadmap.flisk.si one: dark first, Satoshi and JetBrains Mono when installed, one green accent.
+// roadmap.flisk.si one: dark first, Flisk Sans (linked from flisk.si) and JetBrains Mono when installed, one green accent.
 import { AGENTS, type Agent, avatar } from "./avatars";
 import { installSteps } from "./install";
 import { DL_SCRIPT, MAC_ZIP as MAC_DOWNLOAD } from "./install-mac";
 import { LANG_SCRIPT, langPicker } from "./lang";
 import { esc, faqJsonLd, head, type PageMeta } from "./seo";
-import { SITE } from "./site";
+import { FLISK_SANS_LINK, FONT_NOTE, SITE } from "./site";
 import { type Copy, type Lang, ZH } from "./zh";
 
 /** English copy for the strings that have a Chinese twin; SITE holds the rest. */
@@ -69,7 +69,7 @@ const EN: Copy = {
 export const copyFor = (lang: Lang): Copy => (lang === "zh" ? ZH : EN);
 
 const STYLE = `
-:root{color-scheme:dark;--bg:${SITE.themeColor.dark};--glow:rgba(34,197,94,.07);--surface:#111117;--text:#ececf1;--muted:rgba(236,236,241,.7);--faint:rgba(236,236,241,.48);--line:rgba(255,255,255,.08);--line-strong:rgba(255,255,255,.2);--accent:#22c55e;--accent-text:#6ee7a0;--accent-tint:rgba(34,197,94,.12);--warn:#f59e0b;--shadow:0 18px 50px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4);--body:"Satoshi","DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+:root{color-scheme:dark;--bg:${SITE.themeColor.dark};--glow:rgba(34,197,94,.07);--surface:#111117;--text:#ececf1;--muted:rgba(236,236,241,.7);--faint:rgba(236,236,241,.48);--line:rgba(255,255,255,.08);--line-strong:rgba(255,255,255,.2);--accent:#22c55e;--accent-text:#6ee7a0;--accent-tint:rgba(34,197,94,.12);--warn:#f59e0b;--shadow:0 18px 50px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4);--body:"Flisk Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 *{box-sizing:border-box}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -98,7 +98,7 @@ header.top .lang-menu a[aria-current="true"]{color:var(--accent-text)}
 header.top .lang-menu a[aria-current="true"]::after{content:"\\2713"}
 .hero{padding:72px 0 40px}
 .pill{display:inline-block;font:500 .75rem var(--mono);color:var(--accent-text);background:var(--accent-tint);border-radius:999px;padding:4px 12px}
-h1{font-size:clamp(2.4rem,7vw,4rem);line-height:1.05;letter-spacing:-.03em;margin:18px 0 16px;font-weight:900}h1 span{color:var(--accent)}
+h1{font-size:clamp(2.4rem,7vw,4rem);line-height:1.05;letter-spacing:-.016em;margin:18px 0 16px;font-weight:450}h1 span{color:var(--accent)}
 .lede{font-size:1.2rem;color:var(--muted);max-width:38rem;margin:0 0 28px}
 .install{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
 .install .bar{padding:10px 16px;border-bottom:1px solid var(--line);font-size:.8rem;color:var(--faint)}
@@ -120,18 +120,18 @@ pre{margin:0;padding:16px;font:.9rem/1.7 var(--mono);overflow-x:auto}.p{color:va
 .or{color:var(--faint);font-size:.9rem;margin:0 0 10px}
 @media (max-width:640px){.herobg .hero{padding:48px 16px 32px}.dl .dlb{display:flex;width:100%;text-align:center;padding:16px 20px}.dl .dlcmd{font-size:.8rem}}
 .shot{display:block;width:100%;max-width:800px;height:auto;margin:28px auto 0;border-radius:14px;box-shadow:0 0 0 1px var(--line,rgba(127,127,127,.25)),0 20px 50px -20px rgba(0,0,0,.6)}
-section{padding:40px 0}h2{font-size:1.6rem;letter-spacing:-.02em;margin:0 0 8px}.sub{color:var(--muted);margin:0 0 24px}
+section{padding:40px 0}h2{font-size:1.6rem;font-weight:450;letter-spacing:-.016em;margin:0 0 8px}.sub{color:var(--muted);margin:0 0 24px}
 .term{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;font:.85rem/1.7 var(--mono)}
 .who{color:var(--faint)}.ok{color:var(--accent-text)}.warn{color:var(--warn)}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:14px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px}
-.card .n{font:.8rem var(--mono);color:var(--accent-text)}.card h3{margin:6px 0;font-size:1.05rem}.card p{margin:0;color:var(--muted);font-size:.95rem}
+.card .n{font:.8rem var(--mono);color:var(--accent-text)}.card h3{margin:6px 0;font-size:1.05rem;font-weight:450;letter-spacing:-.016em}.card p{margin:0;color:var(--muted);font-size:.95rem}
 ul.limits{margin:0;padding-left:20px;color:var(--muted)}
 dt{font-weight:700;margin-top:20px;font-size:1.05rem}dd{margin:6px 0 0;color:var(--muted)}
 .prose{padding:56px 0 0}
 .ava{display:block;flex:none}
 .faces{display:flex;gap:6px;margin:0 0 22px;flex-wrap:wrap}
-footer{margin-top:48px;border-top:1px solid var(--line);padding:24px 0 40px;color:var(--faint);font-size:.85rem}
+footer .fnote{margin:10px 0 0;font-size:.8rem}footer{margin-top:48px;border-top:1px solid var(--line);padding:24px 0 40px;color:var(--faint);font-size:.85rem}
 /* The clickable demo: plain radio buttons and labels, so it works with the page's no-JavaScript CSP. */
 .demo{position:relative;display:grid;grid-template-columns:15rem minmax(0,1fr);background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
 .demo .dr{position:absolute;width:1px;height:1px;opacity:0}
@@ -196,11 +196,12 @@ function layout(base: string, meta: PageMeta, body: string): string {
 	const root = new URL(`${base}/`).pathname.replace(/\/$/, "");
 	return `<!doctype html><html lang="${t.lang}"><head>
 ${head(base, meta)}
+${FLISK_SANS_LINK}
 <style>${STYLE}</style><script defer data-domain="run-my-agents.flisk.si" src="https://flisk.sh/a.js"></script><script src="https://flisk.si/assets/bar.js" data-product="Run My Agents" data-icon="run-my-agents" data-accent="#22c55e" data-text="Run a team of AI coding agents on your own laptop." defer></script></head><body>
 <header class="top"><nav class="wrap" aria-label="Site"><a class="brand" href="${root}${zhPrefix}/"><img src="${root}/icon.svg" alt="" width="20" height="20"><span>${esc(SITE.name)}</span></a><a href="${root}${zhPrefix}/about">${t.about}</a><a href="${SITE.repo}">GitHub</a>${langPicker(root, meta.lang ?? "en", meta.noindex ? null : meta.path.replace(/^zh\/?/, ""))}<a class="play" href="${root}/play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8a.6.6 0 0 0 .9.5l7-4.4a.6.6 0 0 0 0-1L3.9 1.1a.6.6 0 0 0-.9.5z" fill="currentColor"/></svg>${t.play}</a></nav></header>
 <script>${LANG_SCRIPT}</script>
 <main>${body}</main>
-<footer><div class="wrap">${meta.lang === "zh" ? `MIT 许可证。由 <a href="${SITE.author.url}">${esc(SITE.author.name)}</a> 制作，通过 <a href="https://github.com/flisk-sh/flisk-cli">Flisk</a> 在本地运行。<a href="${SITE.repo}">GitHub 源码</a>。` : `MIT licensed. Made by <a href="${SITE.author.url}">${esc(SITE.author.name)}</a> and run locally with <a href="https://github.com/flisk-sh/flisk-cli">Flisk</a>. <a href="${SITE.repo}">Source on GitHub</a>.`}</div></footer>
+<footer><div class="wrap">${meta.lang === "zh" ? `MIT 许可证。由 <a href="${SITE.author.url}">${esc(SITE.author.name)}</a> 制作，通过 <a href="https://github.com/flisk-sh/flisk-cli">Flisk</a> 在本地运行。<a href="${SITE.repo}">GitHub 源码</a>。` : `MIT licensed. Made by <a href="${SITE.author.url}">${esc(SITE.author.name)}</a> and run locally with <a href="https://github.com/flisk-sh/flisk-cli">Flisk</a>. <a href="${SITE.repo}">Source on GitHub</a>.`}<p class="fnote">${meta.lang === "zh" ? FONT_NOTE.zh : FONT_NOTE.en}</p></div></footer>
 </body></html>`;
 }
 

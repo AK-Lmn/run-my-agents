@@ -18,10 +18,10 @@
       if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
     } catch (e) {}
   </script>
-  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">
   <link rel="stylesheet" href="fonts/fonts-497074d5.css">
   <style>
-    /* Same family as roadmap.flisk.si: Satoshi, JetBrains Mono, one green accent, dark first. */
+    /* Same family as roadmap.flisk.si: Flisk Sans, JetBrains Mono, one green accent, dark first. */
     :root {
       color-scheme: dark;
       --bg: #08080c;
@@ -39,7 +39,7 @@
       --accent-tint: rgba(34, 197, 94, 0.12);
       --warn: #f59e0b;
       --shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.4);
-      --font-body: "Satoshi", "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-body: "Flisk Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
       --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     }
     :root[data-theme="light"] {
@@ -83,7 +83,7 @@
 
     .hero { padding: 72px 0 40px; }
     .pill { display: inline-block; font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-text); background: var(--accent-tint); border-radius: 999px; padding: 4px 12px; }
-    h1 { font-size: clamp(2.4rem, 7vw, 4rem); line-height: 1.05; letter-spacing: -0.03em; margin: 18px 0 16px; font-weight: 900; }
+    h1 { font-size: clamp(2.4rem, 7vw, 4rem); line-height: 1.05; letter-spacing: -0.016em; margin: 18px 0 16px; font-weight: 450; }
     h1 span { color: var(--accent); }
     .lede { font-size: 1.2rem; color: var(--muted); max-width: 38rem; margin: 0 0 28px; }
 
@@ -94,7 +94,7 @@
     .copy { background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 999px; padding: 5px 14px; font: inherit; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
     .meta { margin-top: 14px; color: var(--faint); font-size: 0.9rem; }
 
-    h2 { font-size: 1.6rem; letter-spacing: -0.02em; margin: 0 0 8px; }
+    h2 { font-size: 1.6rem; font-weight: 450; letter-spacing: -0.016em; margin: 0 0 8px; }
     section { padding: 40px 0; }
     .sub { color: var(--muted); margin: 0 0 24px; }
 
@@ -106,11 +106,12 @@
     .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 14px; }
     .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
     .card .n { font-family: var(--font-mono); color: var(--accent-text); font-size: 0.8rem; }
-    .card h3 { margin: 6px 0 6px; font-size: 1.05rem; }
+    .card h3 { margin: 6px 0 6px; font-size: 1.05rem; font-weight: 450; letter-spacing: -0.016em; }
     .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
 
     ul.limits { margin: 0; padding-left: 20px; color: var(--muted); }
     ul.limits li { margin: 4px 0; }
+    footer .fnote { margin: 10px 0 0; font-size: 0.8rem; }
     footer { border-top: 1px solid var(--line); padding: 24px 0 40px; color: var(--faint); font-size: 0.85rem; }
   .shot{display:block;width:100%;max-width:800px;height:auto;margin:28px auto 0;border-radius:14px;box-shadow:0 0 0 1px rgba(127,127,127,.25),0 20px 50px -20px rgba(0,0,0,.6)}
 /* next-cta: the one thing a visitor most likely does next gets a spinning border (GEL guard: next-cta). */
@@ -192,7 +193,7 @@
   </main>
 
   <footer>
-    <div class="wrap">MIT licensed. Made by <a href="https://flisk.sh">Flisk</a>. <a href="https://github.com/flisk-sh/run-my-agents">Source on GitHub</a>.</div>
+    <div class="wrap">MIT licensed. Made by <a href="https://flisk.sh">Flisk</a>. <a href="https://github.com/flisk-sh/run-my-agents">Source on GitHub</a>.<p class="fnote">The typeface Flisk Sans loads from GitHub (raw.githubusercontent.com, stylesheet from flisk.si), so GitHub receives your IP address.</p></div>
   </footer>
 
   <script>

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { withFliskSans } from "../scripts/demo-fonts";
 import { createApp } from "../src/app";
 import { RateLimiter, TtlCache } from "../src/guard";
 
@@ -181,11 +182,8 @@ describe("live board demo", () => {
 		const html = await res.text();
 		expect(html).toContain("Add dark mode to settings");
 		expect(html).toContain("This is a demo.");
-		expect(
-			(await app.request("/demo/fonts/geist.woff2")).headers.get(
-				"content-type",
-			),
-		).toBe("font/woff2");
+		// the demo serves no font files: the typeface is Flisk Sans (see fonts.test.ts)
+		expect((await app.request("/demo/fonts/geist.woff2")).status).toBe(404);
 		// the home page frames the demo and runs one script only, the Download button's (named by its hash)
 		const home = await app.request("/");
 		const csp = home.headers.get("content-security-policy") ?? "";
@@ -202,7 +200,8 @@ describe("live board demo", () => {
 			"-e",
 			'process.stdout.write(require("../board/src/page").PAGE)',
 		]).stdout.toString();
-		const css = PAGE.slice(PAGE.indexOf("<style>"), PAGE.indexOf("</style>"));
+		const web = withFliskSans(PAGE);
+		const css = web.slice(web.indexOf("<style>"), web.indexOf("</style>"));
 		expect(await (await app.request("/demo/")).text()).toContain(css);
 	});
 });

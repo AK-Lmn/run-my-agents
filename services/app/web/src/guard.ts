@@ -118,7 +118,7 @@ export function securityHeaders(): Record<string, string> {
 			`script-src ${LANG_SCRIPT_HASH} https://flisk.si https://flisk.sh`,
 			"connect-src https://analytics.flisk.si https://flisk.si",
 			"style-src 'self' 'unsafe-inline' https://flisk.si",
-			"font-src 'self' https://flisk.si",
+			"font-src https://flisk.si https://raw.githubusercontent.com",
 			"img-src 'self' https://flisk.si",
 			"media-src 'self'",
 			"frame-src 'self'",

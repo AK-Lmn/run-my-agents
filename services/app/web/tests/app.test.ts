@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { withFliskSans } from "../scripts/demo-fonts";
 import { createApp } from "../src/app";
 import { RateLimiter, TtlCache } from "../src/guard";
 
@@ -181,11 +182,8 @@ describe("live board demo", () => {
 		const html = await res.text();
 		expect(html).toContain("Add dark mode to settings");
 		expect(html).toContain("This is a demo.");
-		expect(
-			(await app.request("/demo/fonts/geist.woff2")).headers.get(
-				"content-type",
-			),
-		).toBe("font/woff2");
+		// the demo serves no font files: the typeface is Flisk Sans (see fonts.test.ts)
+		expect((await app.request("/demo/fonts/geist.woff2")).status).toBe(404);
 		// the home page frames the demo and runs one script only, the Download button's (named by its hash)
 		const home = await app.request("/");
 		const csp = home.headers.get("content-security-policy") ?? "";
@@ -197,12 +195,17 @@ describe("live board demo", () => {
 	it("is built from the current board page, so the site never shows stale CSS", async () => {
 		// run `bun run demo` after changing the board page. The board sits outside this package's rootDir, so read it
 		// in a child process rather than importing it.
-		const PAGE = Bun.spawnSync([
-			process.execPath,
-			"-e",
-			'process.stdout.write(require("../board/src/page").PAGE)',
-		]).stdout.toString();
-		const css = PAGE.slice(PAGE.indexOf("<style>"), PAGE.indexOf("</style>"));
+		const PAGE = Bun.spawnSync(
+			[
+				process.execPath,
+				"-e",
+				'process.stdout.write(require("../board/src/page").PAGE)',
+			],
+			// Deploy runs the tests from the repository root.
+			{ cwd: `${import.meta.dir}/..` },
+		).stdout.toString();
+		const web = withFliskSans(PAGE);
+		const css = web.slice(web.indexOf("<style>"), web.indexOf("</style>"));
 		expect(await (await app.request("/demo/")).text()).toContain(css);
 	});
 });

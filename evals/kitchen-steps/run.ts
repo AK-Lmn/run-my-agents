@@ -50,9 +50,11 @@ async function loadBriefs(): Promise<{ mod: Mod; label: string }> {
 	if (!a.ref) return { mod: (await import("../../services/app/board/src/kitchen/routes")) as Mod, label: "this checkout" };
 	const dir = mkdtempSync(join(tmpdir(), "rma-eval-ref-"));
 	rmSync(dir, { recursive: true });
-	const add = sh(`git worktree add --detach ${JSON.stringify(dir)} ${JSON.stringify(a.ref)}`, root);
+	if (a.ref.startsWith("-")) throw new Error(`--ref must be a commit, branch or tag, not an option: ${a.ref}`);
+	// An argument list, not a shell line: a ref such as $(cmd) stays text.
+	const add = spawnSync("git", ["worktree", "add", "--detach", dir, a.ref], { cwd: root, encoding: "utf8" });
 	if (add.status !== 0) throw new Error(add.stderr);
-	process.on("exit", () => sh(`git worktree remove --force ${JSON.stringify(dir)}`, root));
+	process.on("exit", () => spawnSync("git", ["worktree", "remove", "--force", dir], { cwd: root }));
 	for (const p of ["services/app/board/node_modules", "services/app/web/node_modules"])
 		if (existsSync(join(root, p)) && !existsSync(join(dir, p))) symlinkSync(join(root, p), join(dir, p));
 	const rev = sh("git rev-parse --short HEAD", dir).stdout.trim();

@@ -3,9 +3,9 @@
 // changing the board page, then commit src/demo.generated.ts.
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { GEIST, GEIST_MONO } from "../../board/src/fonts.generated";
 import { PAGE } from "../../board/src/page";
 import { AGENTS } from "../src/avatars";
+import { withFliskSans } from "./demo-fonts";
 
 const face = (role: string) => {
 	const a = AGENTS.find((x) => x.role === role) ?? AGENTS[0];
@@ -224,9 +224,9 @@ if(u.startsWith("api/pin")&&s){s.pinned=!!b.pinned;return ok({})}
 if(u.startsWith("api/order"))return ok({});
 return no()};})();
 `;
-const html = PAGE.replace("<script>", `<script>${shim}`);
+const html = withFliskSans(PAGE).replace("<script>", `<script>${shim}`);
 writeFileSync(
 	join(import.meta.dir, "..", "src", "demo.generated.ts"),
-	`// Written by \`bun run demo\` from the board page. Do not edit.\nexport const DEMO_HTML = ${JSON.stringify(html)};\nexport const DEMO_FONTS: Record<string, string> = ${JSON.stringify({ "geist.woff2": GEIST, "geist-mono.woff2": GEIST_MONO })};\n`,
+	`// Written by \`bun run demo\` from the board page. Do not edit.\nexport const DEMO_HTML = ${JSON.stringify(html)};\n`,
 );
 console.log("Wrote src/demo.generated.ts");

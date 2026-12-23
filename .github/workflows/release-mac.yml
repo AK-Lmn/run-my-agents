@@ -20,7 +20,7 @@ on:
         required: true
 
 permissions:
-  contents: write
+  contents: read
 
 # One release at a time, so two quick merges do not both pick the same next version.
 concurrency:
@@ -28,7 +28,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  release-gate:
+    name: release-gate
+    uses: flisk-sh/.github/.github/workflows/release-gate.yml@main
+    permissions:
+      contents: read
+      checks: read
+
   mac:
+    permissions:
+      contents: write
+    needs: release-gate
     name: Mac app
     runs-on: macos-latest
     timeout-minutes: 30

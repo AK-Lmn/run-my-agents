@@ -4,16 +4,16 @@ import { attachedBlock, isBucket, ownFiles, uploadDir } from "./uploads";
 import { type ChildProcess, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import type { Pr } from "./desktop";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, type FSWatcher, mkdirSync, readFileSync, rmSync, statSync, unlinkSync, watch, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { Hono } from "hono";
 import { lowerModel, readLimits, setProjectModel, writeLimits, readHooked } from "../../../../hooks/limits.mjs";
 import { AGENTS } from "../../web/src/avatars";
 import { PAGE } from "./page";
-import { GEIST, GEIST_MONO } from "./fonts.generated";
+import { FONT_FILES } from "./fonts.generated";
 import { addPending, applyHidden, applyNames, applyRoles, applyTune, dataDir, EFFORTS, forgetSession, MODES, readOrder, ROLES, setHidden, setName, setOrder, setPin, setRole, setTune, TUNE_MODELS } from "./prefs";
-import { findClashes, guessRole, readAllSessions, diffStat, type Session } from "./sessions";
+import { findClashes, guessRole, readAllSessions, diffStat, sessionDirectories, type Session } from "./sessions";
 import { KITCHEN_AGENTS } from "./kitchen/agents";
 import { claimAutopilot } from "./lock";
 import { KITCHEN_CHAT, KITCHEN_DENY, kitchenEnv, kitchenFlags, kitchenTmp, kitchenTools } from "./kitchen/containers";
@@ -48,11 +48,8 @@ export function safeName(name: string): string {
 	return base || "file";
 }
 
-/** The page's font, Geist and Geist Mono by Vercel (SIL Open Font License), served from the app so it works offline. */
-const FONTS = new Map<string, Buffer>([
-	["geist.woff2", Buffer.from(GEIST, "base64")],
-	["geist-mono.woff2", Buffer.from(GEIST_MONO, "base64")],
-]);
+/** Flisk Sans and JetBrains Mono (scripts/fonts.ts), served from the app so the board works offline. */
+const FONTS = new Map(Object.entries(FONT_FILES).map(([name, data]) => [name, Buffer.from(data, "base64")]));
 
 /** Sessions with a message on its way, so a second send waits for the first reply. */
 const sending = new Set<string>();
@@ -515,7 +512,7 @@ export async function linkPreview(url: string, get: typeof fetch = fetch): Promi
 			const tag = html.match(re)?.[0];
 			return tag?.match(/content=["']([^"']*)["']/i)?.[1];
 		};
-		const un = (x?: string) => x?.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim() || undefined;
+		const un = (x?: string) => x?.replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim() || undefined;
 		let image = un(meta("og:image") ?? meta("twitter:image"));
 		if (image) image = new URL(image, r.url || url).href;
 		card = {
@@ -612,7 +609,7 @@ export function createApp(
 	});
 	app.get("/health", (c) => c.json({ status: "ok", service: "board" }));
 	app.get("/ready", (c) => c.json({ ready: true }));
-	app.get("/api/sessions", async (c) => {
+	const sessionsPayload = async () => {
 		const sessions = read();
 		const limits = readLimits();
 		const hooked = readHooked();
@@ -622,7 +619,7 @@ export function createApp(
 		await Promise.all(distinctCwds.map(async (cwd) => {
 			diffByCwd.set(cwd, await diffStat(cwd));
 		}));
-		return c.json({
+		return {
 			sessions: sessions.map(({ file, ...s }) => ({
 				...s,
 				face: faceOf(s),
@@ -639,6 +636,77 @@ export function createApp(
 			limits,
 			order: readOrder(),
 			build: BUILD,
+		};
+	};
+	app.get("/api/sessions", async (c) => c.json(await sessionsPayload()));
+	app.get("/api/events", (c) => {
+		const enc = new TextEncoder();
+		let closed = false;
+		let debounce: ReturnType<typeof setTimeout> | undefined;
+		let keepalive: ReturnType<typeof setInterval> | undefined;
+		const watchers: FSWatcher[] = [];
+		const cleanup = () => {
+			if (closed) return;
+			closed = true;
+			if (debounce) clearTimeout(debounce);
+			if (keepalive) clearInterval(keepalive);
+			for (const w of watchers) {
+				try {
+					w.close();
+				} catch {}
+			}
+		};
+		const stream = new ReadableStream<Uint8Array>({
+			start(controller) {
+				let lastSent = "";
+				const push = async () => {
+					if (closed) return;
+					try {
+						const data = JSON.stringify(await sessionsPayload());
+						if (closed || data === lastSent) return;
+						lastSent = data;
+						controller.enqueue(enc.encode(`data: ${data}\n\n`));
+					} catch {}
+				};
+				const schedule = () => {
+					if (closed) return;
+					if (debounce) clearTimeout(debounce);
+					debounce = setTimeout(push, 150);
+				};
+				const dirs = new Set([...Object.values(sessionDirectories()), dataDir()]);
+				for (const dir of dirs) {
+					if (!existsSync(dir)) continue;
+					try {
+						watchers.push(watch(dir, { recursive: true }, schedule));
+					} catch {}
+				}
+				keepalive = setInterval(() => {
+					if (closed) return;
+					try {
+						controller.enqueue(enc.encode(": keepalive\n\n"));
+					} catch {
+						cleanup();
+					}
+				}, 30_000);
+				keepalive.unref?.();
+				c.req.raw.signal?.addEventListener("abort", () => {
+					cleanup();
+					try {
+						controller.close();
+					} catch {}
+				});
+				void push();
+			},
+			cancel() {
+				cleanup();
+			},
+		});
+		return new Response(stream, {
+			headers: {
+				"content-type": "text/event-stream",
+				"cache-control": "no-cache",
+				connection: "keep-alive",
+			},
 		});
 	});
 	// UMUX-Lite: two 1-7 questions about the board, kept on this computer, so changes can be measured.

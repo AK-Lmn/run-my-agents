@@ -74,7 +74,7 @@ export function matchSkills(title: string, n = 3): CatalogSkill[] {
 			const name = topical.some((p) => same(p, w)) ? ((PART_USE.get(w) ?? 0) >= 5 ? 1 : 3) : 0;
 			// One long, rare name word is enough by itself ("playwright"); a short or common one ("loop", "flisk") is not.
 			if (name === 3 && w.length >= 6 && (PART_USE.get(w) ?? 0) <= 4) hits += 1;
-			const desc = new RegExp(`(^|[^a-z0-9])${w.replace(/[.+#]/g, "\\$&")}s?([^a-z0-9]|$)`).test(what) ? 1 : 0;
+			const desc = new RegExp(`(^|[^a-z0-9])${w.replace(/\\/g, "\\\\").replace(/[.+#]/g, "\\$&")}s?([^a-z0-9]|$)`).test(what) ? 1 : 0;
 			if (name || desc) hits += 1;
 			return a + name + desc;
 		}, 0);
@@ -84,7 +84,7 @@ export function matchSkills(title: string, n = 3): CatalogSkill[] {
 		// Two of the skill's own name parts in the title ("terraform" and "tests" for terraform-test) is a strong match
 		// even when each part is common.
 		const both = topical.filter((p) => every.some((w) => same(p, w))).length >= 2 && words.some((w) => topical.some((p) => same(p, w)));
-		const named = (/[-_]/.test(s.name) || s.name.length >= 7) && new RegExp(`(^|[^a-z0-9-])${s.name.toLowerCase().replace(/[.+#]/g, "\\$&")}([^a-z0-9-]|$)`).test(low);
+		const named = (/[-_]/.test(s.name) || s.name.length >= 7) && new RegExp(`(^|[^a-z0-9-])${s.name.toLowerCase().replace(/\\/g, "\\\\").replace(/[.+#]/g, "\\$&")}([^a-z0-9-]|$)`).test(low);
 		return { s, score: named ? score + 10 : both ? score + 4 : hits >= 2 ? score : 0 };
 	})
 		.filter((x) => x.score >= 4)

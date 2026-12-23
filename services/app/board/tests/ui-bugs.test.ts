@@ -98,6 +98,12 @@ describe("board UI bugs", () => {
 		const ratings = /H\("div",\{style:"([^"]*)"\},H\("div",\{class:"rates"\}/.exec(KITCHEN_JS)?.[1] ?? "";
 		expect(all || (kgame && /flex(-shrink)?:(none|0)/.test(ratings))).toBe(true);
 	});
+	it("#34: a session row in the sidebar shows how many messages are queued", () => {
+		const row = /function SideRow\(\{s\}\)\{[\s\S]*?\nfunction SideGroup/.exec(JS)?.[0] ?? "";
+		expect(/s\.queue&&s\.queue\.length/.test(row)).toBe(true);
+		expect(row.includes('" queued"')).toBe(true);
+		expect(/\.prc\.qch\{/.test(PAGE_CSS)).toBe(true);
+	});
 	it("#272: hides the chat's own message queue on the kitchen tabs", () => {
 		/* #queue sits in .main next to #feed; on Queue/Kitchen/... it still showed the agent's queued messages with Send now */
 		expect(/\.main\.kmode>#queue[,{]/.test(KITCHEN_CSS)).toBe(true);

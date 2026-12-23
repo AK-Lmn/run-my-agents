@@ -14,26 +14,18 @@ version="${RUN_MY_AGENTS_VERSION:-$(git -C "$here" describe --tags --abbrev=0 --
 version="${version#v}"
 rm -rf "$app"; mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$out/tmp"
 
-# icon
-swiftc -O "$here/icon/render-icon.swift" -o "$out/tmp/render-icon"
-"$out/tmp/render-icon" "$out/tmp/icon-1024.png"
-set_dir="$out/tmp/AppIcon.iconset"; rm -rf "$set_dir"; mkdir -p "$set_dir"
-for s in 16 32 128 256 512; do
-  sips -z $s $s "$out/tmp/icon-1024.png" --out "$set_dir/icon_${s}x${s}.png" >/dev/null
-  d=$((s*2)); sips -z $d $d "$out/tmp/icon-1024.png" --out "$set_dir/icon_${s}x${s}@2x.png" >/dev/null
-done
-iconutil -c icns "$set_dir" -o "$app/Contents/Resources/AppIcon.icns"
-cp "$out/tmp/icon-1024.png" "$here/icon/icon-1024.png"
+# icon: drawn and built in flisk-sh/flisk-emoji, delivered here by a GEL pull request
+cp "$here/icon/AppIcon.icns" "$app/Contents/Resources/AppIcon.icns"
 
 # binary (bake the board dir)
 sed "s|__BAKED_BOARD_DIR__|$board|" "$here/RunMyAgents.swift" > "$out/tmp/main.swift"
 if $release; then
   for arch in arm64 x86_64; do
-    swiftc -O -target "$arch-apple-macos13.0" "$out/tmp/main.swift" -o "$out/tmp/RunMyAgents-$arch" -framework AppKit -framework WebKit
+    swiftc -O -target "$arch-apple-macos13.0" "$out/tmp/main.swift" -o "$out/tmp/RunMyAgents-$arch" -framework AppKit -framework ServiceManagement -framework WebKit
   done
   lipo -create "$out/tmp/RunMyAgents-arm64" "$out/tmp/RunMyAgents-x86_64" -output "$app/Contents/MacOS/RunMyAgents"
   # The board as one executable per architecture, joined into a universal binary.
-  (cd "$board" && bun install --frozen-lockfile >/dev/null 2>&1 || bun install >/dev/null)
+  (cd "$board" && bun install --ignore-scripts --frozen-lockfile >/dev/null 2>&1 || bun install --ignore-scripts >/dev/null)
   for t in arm64 x64; do
     (cd "$board" && bun build --compile --minify --target="bun-darwin-$t" src/index.ts --outfile "$out/tmp/board-$t" >/dev/null)
   done

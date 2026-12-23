@@ -186,3 +186,74 @@ test("a session's claims go away when it ends", () => {
   const claims = JSON.parse(readFileSync(join(dir, "claims.json"), "utf8")).claims;
   assert.deepEqual(Object.values(claims).map((c) => c.session), ["two"]);
 });
+
+test("warning includes the other session's latest message from transcript_path", () => {
+  const { dir, cwd } = setup();
+  const file = join(cwd, "api.ts");
+  const transcript = join(cwd, "one.jsonl");
+  writeFileSync(
+    transcript,
+    [
+      JSON.stringify({ type: "user", message: { role: "user", content: "Fix the auth bug" } }),
+      JSON.stringify({ type: "assistant", message: { role: "assistant", content: [{ type: "text", text: "Refactoring token refresh\nin api.ts" }] } }),
+      JSON.stringify({ type: "assistant", message: { role: "assistant", content: [{ type: "tool_use", id: "t1", name: "Edit", input: {} }] } }),
+    ].join("\n"),
+  );
+
+  runHook(dir, { ...edit("one", file, cwd), transcript_path: transcript });
+  const out = JSON.parse(runHook(dir, edit("two", file, cwd)));
+  const reason = out.hookSpecificOutput.permissionDecisionReason;
+  assert.match(reason, /Its latest message: "Refactoring token refresh in api\.ts"\./);
+  const claimJson = JSON.parse(reason.split("run-my-agents-claim: ")[1]);
+  assert.equal(claimJson.latestMessage, "Refactoring token refresh in api.ts");
+});
+
+test("missing or unreadable transcript_path does not break the warning", () => {
+  const { dir, cwd } = setup();
+  const file = join(cwd, "api.ts");
+  runHook(dir, { ...edit("one", file, cwd), transcript_path: join(dir, "missing.jsonl") });
+  const out = JSON.parse(runHook(dir, edit("two", file, cwd)));
+  const reason = out.hookSpecificOutput.permissionDecisionReason;
+  assert.doesNotMatch(reason, /Its latest message:/);
+  const claimJson = JSON.parse(reason.split("run-my-agents-claim: ")[1]);
+  assert.equal(claimJson.latestMessage, null);
+});
+
+test("RUN_MY_AGENTS_LOCK keeps blocking edits until the holding session ends", () => {
+  const { dir, cwd } = setup();
+  const migration = join(cwd, "migrations", "001_init.sql");
+  mkdirSync(join(cwd, "migrations"), { recursive: true });
+  writeFileSync(migration, "");
+  const env = { RUN_MY_AGENTS_LOCK: "migrations/**,*.sql" };
+
+  assert.equal(runHook(dir, edit("one", migration, cwd), env), "");
+  const firstBlock = JSON.parse(runHook(dir, edit("two", migration, cwd), env));
+  assert.equal(firstBlock.hookSpecificOutput.permissionDecision, "deny");
+  assert.match(firstBlock.hookSpecificOutput.permissionDecisionReason, /"retry":"blocked"/);
+
+  const retryBlock = JSON.parse(runHook(dir, edit("two", migration, cwd), env));
+  assert.equal(retryBlock.hookSpecificOutput.permissionDecision, "deny");
+  assert.match(retryBlock.hookSpecificOutput.permissionDecisionReason, /"retry":"blocked"/);
+
+  assert.equal(runHook(dir, { session_id: "one", cwd, hook_event_name: "SessionEnd" }, env), "");
+  assert.equal(runHook(dir, edit("two", migration, cwd), env), "");
+});
+
+test("two live sessions in one working folder get one worktree note, once per pair (#10)", () => {
+  const { dir, cwd } = setup();
+  const noteOf = (out) => (out ? JSON.parse(out).hookSpecificOutput.additionalContext : "");
+  assert.equal(runHook(dir, edit("aaaa1111", join(cwd, "a.ts"), cwd)), "");
+  const note = noteOf(runHook(dir, edit("bbbb2222", join(cwd, "b.ts"), cwd)));
+  assert.match(note, /git worktree add/);
+  assert.match(note, /aaaa1111/);
+  assert.equal(runHook(dir, edit("bbbb2222", join(cwd, "c.ts"), cwd)), "", "same pair is not told twice");
+  assert.equal(runHook(dir, edit("aaaa1111", join(cwd, "d.ts"), cwd)), "", "the other side of the pair is not told again");
+});
+
+test("sessions in different folders get no worktree note (#10)", () => {
+  const { dir, cwd } = setup();
+  const other = join(cwd, "..", "other");
+  mkdirSync(other);
+  runHook(dir, edit("aaaa1111", join(cwd, "a.ts"), cwd));
+  assert.equal(runHook(dir, edit("bbbb2222", join(other, "b.ts"), other)), "");
+});

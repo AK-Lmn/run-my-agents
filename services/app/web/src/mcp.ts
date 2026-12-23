@@ -51,6 +51,25 @@ const TOOLS: Tool[] = [
 	},
 ];
 
+/** The MCP Server Card, so an agent can find /mcp from /.well-known. The tools come from TOOLS, so it cannot list one the server lacks. */
+export function serverCard(origin: string) {
+	return {
+		$schema:
+			"https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+		name: `sh.flisk/${SITE.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+		title: SITE.name,
+		description: SITE.tagline,
+		version: "1.0.0",
+		websiteUrl: `${origin}/`,
+		remotes: [{ type: "streamable-http", url: `${origin}/mcp` }],
+		tools: TOOLS.map(({ definition: d }) => ({
+			name: d.name,
+			description: d.description,
+			annotations: d.annotations,
+		})),
+	};
+}
+
 interface JsonRpcRequest {
 	jsonrpc?: string;
 	id?: string | number | null;
@@ -59,17 +78,24 @@ interface JsonRpcRequest {
 }
 
 /** Answers one JSON-RPC message (or a batch); undefined when nothing is to be sent back (notifications). */
-export async function handleMcp(body: unknown): Promise<unknown> {
+export async function handleMcp(
+	body: unknown,
+	/** Told the name of each known tool that is called. It must not throw or be waited for. */
+	onCall?: (tool: string) => void,
+): Promise<unknown> {
 	if (Array.isArray(body)) {
 		const answers = (
-			await Promise.all(body.map((m) => handleOne(m as JsonRpcRequest)))
+			await Promise.all(body.map((m) => handleOne(m as JsonRpcRequest, onCall)))
 		).filter((a) => a !== undefined);
 		return answers.length ? answers : undefined;
 	}
-	return handleOne(body as JsonRpcRequest);
+	return handleOne(body as JsonRpcRequest, onCall);
 }
 
-async function handleOne(message: JsonRpcRequest): Promise<unknown> {
+async function handleOne(
+	message: JsonRpcRequest,
+	onCall?: (tool: string) => void,
+): Promise<unknown> {
 	if (
 		!message ||
 		typeof message !== "object" ||
@@ -84,6 +110,18 @@ async function handleOne(message: JsonRpcRequest): Promise<unknown> {
 	if (id === undefined || id === null) return undefined;
 	const ok = (result: unknown) => ({ jsonrpc: "2.0", id, result });
 	switch (method) {
+		case "server/discover":
+			return ok({
+				resultType: "complete",
+				supportedVersions: ["2026-07-28", "2025-06-18", "2025-03-26"],
+				capabilities: { tools: { listChanged: false } },
+				serverInfo: {
+					name: SITE.name.toLowerCase(),
+					title: SITE.name,
+					version: "1.0.0",
+				},
+				instructions: SITE.description,
+			});
 		case "initialize": {
 			const asked = String(params.protocolVersion ?? "");
 			return ok({
@@ -114,6 +152,7 @@ async function handleOne(message: JsonRpcRequest): Promise<unknown> {
 						message: `Unknown tool: ${String(params.name)}`,
 					},
 				};
+			onCall?.(tool.definition.name);
 			const out = await tool.run(
 				(params.arguments as Record<string, unknown>) ?? {},
 			);

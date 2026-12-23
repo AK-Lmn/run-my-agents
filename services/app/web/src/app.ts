@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Hono } from "hono";
 import { ASSETS } from "./assets.generated";
-import { DEMO_FONTS, DEMO_HTML } from "./demo.generated";
+import { DEMO_HTML } from "./demo.generated";
 import { gamePage } from "./game";
 import {
 	clientIp,
@@ -14,7 +14,8 @@ import {
 } from "./guard";
 import { installSteps } from "./install";
 import { DL_SCRIPT_HASH, INSTALL_SH } from "./install-mac";
-import { handleMcp } from "./mcp";
+import { LANG_SCRIPT_HASH } from "./lang";
+import { handleMcp, serverCard } from "./mcp";
 import { aboutPage, homePage, notFoundPage } from "./pages";
 import {
 	ICONS,
@@ -27,6 +28,13 @@ import {
 import { SITE } from "./site";
 
 export interface AppOptions {
+	/** Told the name of each known tool that is called (the Worker counts them). It must not throw or be waited for. */
+	onCall?: (
+		tool: string,
+		run: { waitUntil(p: Promise<unknown>): void },
+	) => void;
+	/** The number of MCP tool calls so far; undefined when it cannot be read. */
+	totalCalls?: () => Promise<number | undefined>;
 	/** The address people use, ending in a slash. Without it, each request's own address (see baseOf). */
 	publicUrl?: string;
 	proxy?: ProxyMode;
@@ -119,13 +127,19 @@ export function createApp(options: AppOptions = {}) {
 
 	// Pages
 	// The home page runs one script, the Download button's copy (install-mac.ts), named by its hash: nothing else may run.
+	const homeCsp = () =>
+		`default-src 'none'; script-src ${DL_SCRIPT_HASH} ${LANG_SCRIPT_HASH} https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'self' 'unsafe-inline' https://flisk.si; font-src https://flisk.si https://raw.githubusercontent.com; img-src 'self' https://flisk.si; media-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors https://analytics.flisk.si`;
 	app.get("/", (c) => {
-		c.header(
-			"content-security-policy",
-			`default-src 'none'; script-src ${DL_SCRIPT_HASH} https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si https://fonts.googleapis.com; font-src https://flisk.si https://fonts.gstatic.com; img-src 'self' https://flisk.si; media-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors https://analytics.flisk.si`,
-		);
+		c.header("content-security-policy", homeCsp());
 		return c.html(homePage(baseOf(c)));
 	});
+	// Chinese (Simplified), machine-written. English stays the default at /: there is no redirect by browser language.
+	app.get("/zh", (c) => c.redirect("/zh/", 301));
+	app.get("/zh/", (c) => {
+		c.header("content-security-policy", homeCsp());
+		return c.html(homePage(baseOf(c), "zh"));
+	});
+	app.get("/zh/about", (c) => c.html(aboutPage(baseOf(c), "zh")));
 	app.get("/about", (c) => c.html(aboutPage(baseOf(c))));
 	// For search engines and AI assistants
 	app.get("/robots.txt", (c) => c.text(robotsTxt(baseOf(c))));
@@ -135,7 +149,7 @@ export function createApp(options: AppOptions = {}) {
 	);
 	app.get("/sitemap.xml", (c) => {
 		const paths = ["", "about", "play"];
-		return c.body(sitemapXml(baseOf(c), paths, lastmod), 200, {
+		return c.body(sitemapXml(baseOf(c), paths, lastmod, ["", "about"]), 200, {
 			"content-type": "application/xml; charset=utf-8",
 		});
 	});
@@ -176,23 +190,12 @@ export function createApp(options: AppOptions = {}) {
 	// The live board demo: the real board page, answering its own API from made-up sessions (see scripts/demo.ts).
 	// It runs JavaScript, so it gets its own policy, and only this site may frame it.
 	const demoCsp =
-		"default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
+		"default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com https://flisk.si https://flisk.sh; style-src 'unsafe-inline' https://flisk.si; img-src 'self' data: https://flisk.si; font-src https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; connect-src https://analytics.flisk.si";
 	app.get("/demo", (c) => c.redirect("/demo/", 301));
 	app.get("/demo/", (c) => {
 		c.header("content-security-policy", demoCsp);
 		c.header("x-robots-tag", "noindex");
 		return c.html(DEMO_HTML);
-	});
-	const demoFonts = Object.fromEntries(
-		Object.entries(DEMO_FONTS).map(([k, v]) => [k, Buffer.from(v, "base64")]),
-	);
-	app.get("/demo/fonts/:file", (c) => {
-		const font = demoFonts[c.req.param("file")];
-		if (!font) return c.notFound();
-		return c.body(font as unknown as Uint8Array<ArrayBuffer>, 200, {
-			"content-type": "font/woff2",
-			"cache-control": "public, max-age=31536000, immutable",
-		});
 	});
 	// The kitchen behind the home page's hero, a screenshot of the board's Kitchen tab.
 	const heroKitchen = images.heroKitchen;
@@ -214,10 +217,15 @@ export function createApp(options: AppOptions = {}) {
 	app.get("/play", (c) => {
 		c.header(
 			"content-security-policy",
-			"default-src 'none'; script-src 'unsafe-inline' https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'unsafe-inline' https://flisk.si https://fonts.googleapis.com; font-src https://flisk.si https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://x.com https://*.x.com https://twitter.com https://*.twitter.com",
+			"default-src 'none'; script-src 'unsafe-inline' https://flisk.si https://flisk.sh; connect-src https://analytics.flisk.si https://flisk.si; style-src 'self' 'unsafe-inline' https://flisk.si; font-src https://flisk.si https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://x.com https://*.x.com https://twitter.com https://*.twitter.com https://games.flisk.si; img-src https://flisk.si",
 		);
 		return c.html(gamePage(baseOf(c)));
 	});
+	for (const path of [
+		"/.well-known/mcp-server-card.json",
+		"/.well-known/mcp/server-card.json",
+	])
+		app.get(path, (c) => c.json(serverCard(baseOf(c))));
 	app.get("/.well-known/security.txt", (c) => c.text(securityTxt(baseOf(c))));
 	for (const [name, file] of files)
 		app.get(`/${name}`, (c) =>
@@ -242,6 +250,14 @@ export function createApp(options: AppOptions = {}) {
 	app.get("/mcp", (c) =>
 		c.text("Send MCP requests with POST.", 405, { allow: "POST" }),
 	);
+	// What GEL's endowment check reads: the number of MCP tool calls so far.
+	app.get("/api/count", async (c) => {
+		const made = await options.totalCalls?.();
+		return made === undefined
+			? c.json({ error: "Count unavailable" }, 503)
+			: c.json({ made });
+	});
+
 	app.post("/mcp", async (c) => {
 		const wait = limited(c);
 		if (wait > 0)
@@ -266,7 +282,18 @@ export function createApp(options: AppOptions = {}) {
 				400,
 			);
 		}
-		const answer = await handleMcp(body);
+		// GEL's own checks (user agent "gel-...") are not someone using a tool.
+		let run: { waitUntil(p: Promise<unknown>): void } | undefined;
+		try {
+			run = c.executionCtx; // throws where there is none (the Bun server)
+		} catch {}
+		const ours = c.req.header("user-agent")?.startsWith("gel-");
+		const answer = await handleMcp(
+			body,
+			run && !ours && options.onCall
+				? (tool) => options.onCall?.(tool, run)
+				: undefined,
+		);
 		return answer === undefined ? c.body(null, 202) : c.json(answer);
 	});
 

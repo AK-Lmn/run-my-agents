@@ -33,6 +33,8 @@ session B edits again  ──► goes through, B now holds the claim
 
 A `PreToolUse` hook runs before `Edit`, `Write`, `MultiEdit` and `NotebookEdit`. Claims expire after 10 minutes.
 
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for a diagram and details on how the hooks, claims file, board, and Mac app talk.
+
 ## Settings
 
 | Variable | Default | What it does |
@@ -76,7 +78,7 @@ sign in to, and it never leaves your computer.
 cd services/app/board && bun install && bun start
 ```
 
-Then open http://localhost:4100. It refreshes every 5 seconds. With [Flisk](https://github.com/flisk-sh/flisk), `flisk up` starts it as a local process.
+Then open http://localhost:4100. It refreshes every 5 seconds. With [Flisk](https://github.com/flisk-sh/flisk-cli), `flisk up` starts it as a local process.
 
 ## Token limits
 
@@ -139,4 +141,13 @@ Click the paperclip in the message box, drop files anywhere on the board, or pas
 
 ## Fonts
 
-The board uses [Geist and Geist Mono](https://vercel.com/font) by Vercel, bundled in the app (SIL Open Font License 1.1, see `services/app/board/fonts/LICENSE-Geist.txt`), so it looks the same offline.
+The board uses Flisk Sans and JetBrains Mono from [flisk-themes](https://github.com/flisk-sh/flisk-themes), bundled in the app so it looks the same offline (SIL Open Font License 1.1, see `services/app/board/fonts/`).
+
+## Why was my edit stopped?
+
+- **What the note means:** Another active Claude Code or Codex session recently edited the same file, so the coordination hook paused your first edit to prevent overwriting its work.
+- **Why a second try goes through:** The hook warns once per `(session, file, holder)` tuple. Re-reading the file and retrying the edit proceeds normally.
+- **See who holds the file:** Open the board or check active sessions to see which session/branch holds the claim.
+- **Turn the hook off:** Set `RUN_MY_AGENTS_MODE=off` in your environment to disable claim warnings.
+- **Check if the hook is installed:** Run `/plugin` in Claude Code or launch `claude --debug` and look for `PreToolUse` hook lines.
+- **Common symptom ("I used `sed` and nothing warned"):** The hook intercepts structured file-edit tools (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`), not arbitrary shell commands like `sed` or `cat >`.

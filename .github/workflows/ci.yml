@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -47,7 +47,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.3
-      - run: bun install
+      - run: bun install --frozen-lockfile --ignore-scripts
       - run: bun run typecheck
       - run: bun run lint
       - run: bun test
@@ -60,10 +60,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
       - run: bash test/test.sh
+      # Biome (the version services/app/web pins) lints hooks/*.mjs (#14).
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.3
+      - name: Lint hooks
+        run: |
+          (cd services/app/web && bun install --frozen-lockfile --ignore-scripts)
+          services/app/web/node_modules/.bin/biome lint hooks
 
   board:
     name: Board
@@ -79,8 +87,10 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.3
-      - run: bun install
+      - run: bun install --frozen-lockfile --ignore-scripts
       - run: bun run typecheck
+      - name: Bundled fonts match flisk-themes
+        run: bun scripts/fonts.ts --check
       - run: bun test
       # The eval itself calls paid models and runs by hand; its grader is plain logic and runs here.
       - name: Eval grader (evals/kitchen-steps)
@@ -99,8 +109,30 @@ jobs:
           curl -sf http://127.0.0.1:4799/ | grep -q preact || { cat "$RUNNER_TEMP/board.log"; exit 1; }
           curl -sf http://127.0.0.1:4799/api/sessions > /dev/null
 
+  # GitHub often has no Mac to give: on 2026-12-23 it gave up on 12 of 14 of these jobs, and each blocked its pull request.
+  # So the Mac job runs only when something it builds changed.
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mac: ${{ steps.diff.outputs.mac }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # the merge commit GitHub tests, or the commit on main, and its first parent
+      - id: diff
+        run: |
+          # no list means run it: never skip because the diff could not be read
+          files=$(git diff --name-only HEAD^1 HEAD) || files=mac/
+          if grep -qE '^(mac/|hooks/|bun\.lock$|services/app/board/(src|scripts)/|services/app/web/src/avatars|\.github/workflows/ci\.yml$)' <<< "$files"; then mac=true; else mac=false; fi
+          echo "mac=$mac" | tee -a "$GITHUB_OUTPUT"
+
   mac:
     name: Mac app compiles
+    needs: changes
+    if: needs.changes.outputs.mac == 'true'
     runs-on: macos-latest
     timeout-minutes: 10
     steps:
@@ -117,7 +149,7 @@ jobs:
       - name: Compiled board makes an order worktree on macOS
         working-directory: services/app/board
         run: |
-          bun install
+          bun install --frozen-lockfile --ignore-scripts
           bun build --compile scripts/worktree-check.ts --outfile "$RUNNER_TEMP/wt-check"
           cd "$RUNNER_TEMP" && env -i HOME="$RUNNER_TEMP" PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin ./wt-check
 

@@ -6,13 +6,13 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 step() { printf '\n== %s\n' "$1"; }
 
 step "web: typecheck, lint, test"
-(cd "$root/services/app/web" && bun install >/dev/null && bun run typecheck && bun run lint && bun test)
+(cd "$root/services/app/web" && bun install --ignore-scripts >/dev/null && bun run typecheck && bun run lint && bun test)
 
 step "board: typecheck, test"
-(cd "$root/services/app/board" && bun install >/dev/null && bun run typecheck && bun test)
+(cd "$root/services/app/board" && bun install --ignore-scripts >/dev/null && bun run typecheck && bun test)
 
 step "kitchen agent: typecheck, test (its lint fails on main today, and CI never ran it)"
-(cd "$root/services/app/kitchen" && bun install && bun run typecheck && bun test)
+(cd "$root/services/app/kitchen" && bun install --ignore-scripts && bun run typecheck && bun test)
 
 step "evals grader"
 (cd "$root/services/app/board" && bun test ../../../evals/kitchen-steps)

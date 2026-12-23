@@ -1361,10 +1361,10 @@ describe("class names", () => {
 	});
 });
 
-describe("Geist font, order and drag and drop", () => {
-	it("serves Geist and Geist Mono from the app, cached for a year, and nothing else under /fonts", async () => {
+describe("bundled fonts, order and drag and drop", () => {
+	it("serves Flisk Sans and JetBrains Mono from the app, cached for a year, and nothing else under /fonts", async () => {
 		const app = createApp(() => []);
-		for (const f of ["geist.woff2", "geist-mono.woff2"]) {
+		for (const f of ["flisk-sans-latin.woff2", "flisk-code-latin.woff2"]) {
 			const res = await app.request(`/fonts/${f}`);
 			expect(res.status).toBe(200);
 			expect(res.headers.get("content-type")).toBe("font/woff2");
@@ -1375,10 +1375,10 @@ describe("Geist font, order and drag and drop", () => {
 		expect((await app.request("/fonts/../index.ts")).status).toBe(404);
 		expect((await app.request("/fonts/evil.woff2")).status).toBe(404);
 		const { PAGE } = await import("../src/page");
-		expect(PAGE).toContain('font-family:"Geist"');
-		expect(PAGE).toContain('--body:"Geist"');
-		expect(PAGE).toContain('--mono:"Geist Mono"');
-		expect(PAGE).not.toContain("Satoshi");
+		expect(PAGE).toContain("font-family: 'Flisk Sans'");
+		expect(PAGE).toContain('--body:"Flisk Sans"');
+		expect(PAGE).toContain('--mono:"JetBrains Mono"');
+		expect(PAGE).not.toMatch(/Geist|Satoshi|BlinkMacSystemFont/);
 	});
 
 	it("saves the order you dragged your agents into, and hands it back with the sessions", async () => {

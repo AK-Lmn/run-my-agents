@@ -4,6 +4,7 @@ import { chromium } from "playwright";
 import { createApp } from "../src/index";
 import { parseSession } from "../src/sessions";
 
+// CI has no Chromium, so this test is skipped there. To run it here: bunx playwright install chromium
 const hasBrowser = (() => {
 	try {
 		return existsSync(chromium.executablePath());

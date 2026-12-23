@@ -49,7 +49,7 @@ export const SITE = {
 
 /** The one shared typeface stylesheet. The woff2 files come from raw.githubusercontent.com; nothing is copied here. */
 export const FLISK_SANS_LINK =
-	'<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">';
+	'<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=2">';
 /** Said on every page, because GitHub sees the visitor's IP address when the font loads. */
 export const FONT_NOTE = {
 	en: "The typeface Flisk Sans loads from GitHub (raw.githubusercontent.com, stylesheet from flisk.si), so GitHub receives your IP address.",

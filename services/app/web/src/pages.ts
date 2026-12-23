@@ -1,6 +1,6 @@
 // The pages, rendered on the server with no JavaScript (the Content-Security-Policy allows none): home, about with
 // the FAQ, and not found. Each one passes its own PageMeta to head(), which writes every SEO tag. The look is the
-// roadmap.flisk.si one: dark first, Flisk Sans (linked from flisk.si) and JetBrains Mono when installed, one green accent.
+// roadmap.flisk.si one: dark first, Flisk Sans (linked from flisk.si) and JetBrains Mono (both from the shared stylesheet), one green accent.
 import { AGENTS, type Agent, avatar } from "./avatars";
 import { installSteps } from "./install";
 import { DL_SCRIPT, MAC_ZIP as MAC_DOWNLOAD } from "./install-mac";

@@ -6,7 +6,7 @@ import { FLISK_SANS_LINK, FONT_NOTE } from "../src/site";
 
 const app = createApp({ publicUrl: "https://tool.test/" });
 const LINK =
-	'<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=1">';
+	'<link rel="stylesheet" href="https://flisk.si/assets/fonts/flisk-sans.css?v=2">';
 const OLD = /Satoshi|DM Sans|Geist|fontshare|fonts\.googleapis|fonts\.gstatic/;
 // every kind of page the Worker serves: home (en, zh), about (en, zh), not found, the game and the board demo
 const PAGES = [

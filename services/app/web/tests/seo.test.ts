@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { createApp } from "../src/app";
 import { ASSETS } from "../src/assets.generated";
+import { ICONS as DELIVERED } from "../src/icons.generated";
 import { ICONS } from "../src/seo";
 import { SITE } from "../src/site";
 
@@ -119,5 +120,13 @@ describe("files for crawlers", () => {
 		expect(await res.text()).toContain(
 			'<meta name="robots" content="noindex">',
 		);
+	});
+});
+
+describe("icons", () => {
+	it("serves the icon files that flisk-sh/flisk-emoji delivers, and no others", () => {
+		const { "og.png": _share, ...icons } = ASSETS;
+		expect(icons).toEqual(DELIVERED);
+		expect(Object.keys(DELIVERED).length).toBe(6);
 	});
 });

@@ -55,8 +55,42 @@
     "seo-meta": "report",
     "site-files": "report",
     "legal-pages": "report",
-    "repeat-fix": "report"
+    "repeat-fix": "report",
+    "agent-surface": "report",
+    "crawl-trap": "report",
+    "conflict-markers": "report",
+    "mcp-server": "report",
+    "os-command-path": "report",
+    "js-regex-backtracking": "report",
+    "docker-hardening": "report",
+    "workflow-global-install": "report",
+    "workflow-job-permissions": "report",
+    "bidi-chars": "report",
+    "html-sanitization": "report",
+    "directory-policy": "report",
+    "privacy-page": "report",
+    "hardcoded-ip": "report",
+    "shell-install-scripts": "report",
+    "cleartext-url": "report",
+    "insecure-random": "report",
+    "docker-env-secret": "report",
+    "public-tmp-dir": "report",
+    "sri-integrity": "report",
+    "docker-pip-binary": "report",
+    "vite-client-types": "report",
+    "endowment": "report",
+    "shared-files": "block",
+    "workflow-pipe-to-shell": "report",
+    "third-party-hosts": "report",
+    "shared-legal-pages": "report"
   },
   "status": "active",
-  "owner": "@odykyi"
+  "owner": "@odykyi",
+  "mcp_server": {
+    "url": "https://run-my-agents.flisk.si/mcp"
+  },
+  "endowment": {
+    "unit": "MCP tool calls",
+    "count": "https://run-my-agents.flisk.si/api/count"
+  }
 }

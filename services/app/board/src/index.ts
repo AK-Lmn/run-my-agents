@@ -13,7 +13,7 @@ import { AGENTS } from "../../web/src/avatars";
 import { PAGE } from "./page";
 import { GEIST, GEIST_MONO } from "./fonts.generated";
 import { addPending, applyHidden, applyNames, applyRoles, applyTune, dataDir, EFFORTS, forgetSession, MODES, readOrder, ROLES, setHidden, setName, setOrder, setPin, setRole, setTune, TUNE_MODELS } from "./prefs";
-import { findClashes, guessRole, readAllSessions, diffStat, type Session } from "./sessions";
+import { findClashes, guessRole, readAllSessions, diffStat, sessionDirectories, type Session } from "./sessions";
 import { KITCHEN_AGENTS } from "./kitchen/agents";
 import { claimAutopilot } from "./lock";
 import { KITCHEN_CHAT, KITCHEN_DENY, kitchenEnv, kitchenFlags, kitchenTmp, kitchenTools } from "./kitchen/containers";
@@ -515,7 +515,7 @@ export async function linkPreview(url: string, get: typeof fetch = fetch): Promi
 			const tag = html.match(re)?.[0];
 			return tag?.match(/content=["']([^"']*)["']/i)?.[1];
 		};
-		const un = (x?: string) => x?.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim() || undefined;
+		const un = (x?: string) => x?.replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim() || undefined;
 		let image = un(meta("og:image") ?? meta("twitter:image"));
 		if (image) image = new URL(image, r.url || url).href;
 		card = {
@@ -676,12 +676,7 @@ export function createApp(
 					if (debounce) clearTimeout(debounce);
 					debounce = setTimeout(push, 150);
 				};
-				const dirs = [
-					join(homedir(), ".claude", "projects"),
-					join(homedir(), ".codex", "sessions"),
-					join(homedir(), ".grok", "sessions"),
-					dataDir(),
-				];
+				const dirs = new Set([...Object.values(sessionDirectories()), dataDir()]);
 				for (const dir of dirs) {
 					if (!existsSync(dir)) continue;
 					try {

@@ -64,15 +64,16 @@ function globRe(glob) {
     .join(".*");
   return new RegExp(`(^|/)${body}$`);
 }
-export function ignored(file, extra = process.env.RUN_MY_AGENTS_IGNORE || "", repoIgnore = []) {
-  const extraList = Array.isArray(extra)
-    ? extra
-    : String(extra).split(",").map((g) => g.trim()).filter(Boolean);
-  const repoList = Array.isArray(repoIgnore)
-    ? repoIgnore.map((g) => String(g).trim()).filter(Boolean)
-    : String(repoIgnore || "").split(",").map((g) => g.trim()).filter(Boolean);
-  const globs = [...DEFAULT_IGNORE, ...repoList, ...extraList];
+function matchesGlobs(file, globs) {
   return globs.some((g) => (g.includes("/") ? globRe(g).test(file) : globRe(g).test(basename(file))));
+}
+const globList = (value) => (Array.isArray(value) ? value : String(value || "").split(",")).map((g) => String(g).trim()).filter(Boolean);
+export function ignored(file, extra = process.env.RUN_MY_AGENTS_IGNORE || "", repoIgnore = []) {
+  return matchesGlobs(file, [...DEFAULT_IGNORE, ...globList(repoIgnore), ...globList(extra)]);
+}
+export function locked(file, extra = process.env.RUN_MY_AGENTS_LOCK || "") {
+  const globs = extra.split(",").map((g) => g.trim()).filter(Boolean);
+  return matchesGlobs(file, globs);
 }
 const LOCK = join(DIR, "claims.lock");
 
@@ -214,9 +215,10 @@ function main() {
   const mode = resolveMode(repoConfig);
   if (mode === "off") return debug("off", session);
   const ttlMs = resolveTtlMs(repoConfig);
-  if (ignored(requestedPath, process.env.RUN_MY_AGENTS_IGNORE || "", repoConfig.ignore)) return debug("ignored", raw);
-
   const file = canonical(requestedPath);
+  const isLocked = locked(requestedPath) || locked(file);
+  // a locked file stays locked, whatever a repository ignores
+  if (!isLocked && ignored(requestedPath, process.env.RUN_MY_AGENTS_IGNORE || "", repoConfig.ignore)) return debug("ignored", raw);
   const now = Date.now();
 
   mkdirSync(DIR, { recursive: true });
@@ -240,11 +242,11 @@ function main() {
   const prevWarnAt = typeof warned[warnKey] === "number" ? warned[warnKey] : warned[warnKey]?.at;
   // A warning covers the other session's edits up to the moment it was given. If that session edits the file again
   // afterwards, this session is warned again (naming it), so it never overwrites newer work without being told.
-  // A retry right after a warning still goes through: the other session has not edited since.
+  // A retry right after a warning still goes through unless the file matches RUN_MY_AGENTS_LOCK (soft lock mode).
   let block = false;
   let again = false;
-  if (other && other.session !== session && !(prevWarnAt >= other.at)) {
-    again = Boolean(prevWarnAt);
+  if (other && other.session !== session && (isLocked || !(prevWarnAt >= other.at))) {
+    again = Boolean(prevWarnAt) && !(prevWarnAt >= other.at);
     warned[warnKey] = { at: now, ttlMs: Math.max(ttlMs, other.ttlMs || ttlMs) };
     block = true;
   }
@@ -295,10 +297,12 @@ function main() {
     msgNote +
     "This is not a permission problem: it is a warning from the coordination hook, and the edit was not made. " +
     "Your edit could overwrite its work. Read the file again first and redo your edit on top of what is there now, " +
-    "or work on a different file. If you are sure, make the edit again and it will go through. " +
+    (isLocked
+      ? "or work on a different file. This file is in soft lock mode: edits are blocked until that session releases it. "
+      : "or work on a different file. If you are sure, make the edit again and it will go through. ") +
     "Say in your reply that this file is shared, so whoever reads it (a person or the kitchen) knows.\n" +
     // The same facts as data, so an agent or the board does not have to parse the sentence above.
-    `run-my-agents-claim: ${JSON.stringify({ type: "claim", file, heldBy: other.session, branch: other.branch || null, cwd: other.cwd, editedMsAgo: now - other.at, dropsInMin: drops, again, retry: "allowed", latestMessage: msg || null })}`;
+    `run-my-agents-claim: ${JSON.stringify({ type: "claim", file, heldBy: other.session, branch: other.branch || null, cwd: other.cwd, editedMsAgo: now - other.at, dropsInMin: drops, again, retry: isLocked ? "blocked" : "allowed", latestMessage: msg || null })}`;
   process.stdout.write(
     JSON.stringify({
       hookSpecificOutput: {

@@ -209,6 +209,15 @@ test(".run-my-agents.json configures mode, ignore globs, and ttlMinutes per repo
   assert.equal(runHook(dir, edit("three", file, cwd), { RUN_MY_AGENTS_MODE: "off" }), "");
 });
 
+test("a locked file stays locked when its repo ignores it", () => {
+  const { dir, cwd } = setup();
+  const file = join(cwd, "a.lock.ts");
+  writeFileSync(join(cwd, ".run-my-agents.json"), JSON.stringify({ ignore: ["*.ts"] }));
+  const env = { RUN_MY_AGENTS_LOCK: "a.lock.ts" };
+  runHook(dir, edit("one", file, cwd), env);
+  assert.notEqual(runHook(dir, edit("two", file, cwd), env), "");
+});
+
 test("short TTL in one repo does not expire another repo's live claims", () => {
   const { dir, cwd: repoA } = setup();
   const repoB = join(dirname(repoA), "project-b");
@@ -255,6 +264,26 @@ test("missing or unreadable transcript_path does not break the warning", () => {
   assert.doesNotMatch(reason, /Its latest message:/);
   const claimJson = JSON.parse(reason.split("run-my-agents-claim: ")[1]);
   assert.equal(claimJson.latestMessage, null);
+});
+
+test("RUN_MY_AGENTS_LOCK keeps blocking edits until the holding session ends", () => {
+  const { dir, cwd } = setup();
+  const migration = join(cwd, "migrations", "001_init.sql");
+  mkdirSync(join(cwd, "migrations"), { recursive: true });
+  writeFileSync(migration, "");
+  const env = { RUN_MY_AGENTS_LOCK: "migrations/**,*.sql" };
+
+  assert.equal(runHook(dir, edit("one", migration, cwd), env), "");
+  const firstBlock = JSON.parse(runHook(dir, edit("two", migration, cwd), env));
+  assert.equal(firstBlock.hookSpecificOutput.permissionDecision, "deny");
+  assert.match(firstBlock.hookSpecificOutput.permissionDecisionReason, /"retry":"blocked"/);
+
+  const retryBlock = JSON.parse(runHook(dir, edit("two", migration, cwd), env));
+  assert.equal(retryBlock.hookSpecificOutput.permissionDecision, "deny");
+  assert.match(retryBlock.hookSpecificOutput.permissionDecisionReason, /"retry":"blocked"/);
+
+  assert.equal(runHook(dir, { session_id: "one", cwd, hook_event_name: "SessionEnd" }, env), "");
+  assert.equal(runHook(dir, edit("two", migration, cwd), env), "");
 });
 
 test("two live sessions in one working folder get one worktree note, once per pair (#10)", () => {

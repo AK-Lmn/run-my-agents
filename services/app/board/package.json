@@ -1,6 +1,7 @@
 {
   "name": "@run-my-agents/board",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,7 +16,7 @@
     "preact": "10.27.3"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.2",
+    "@types/bun": "^1.5.0",
     "typescript": "^7.0.2"
   }
 }

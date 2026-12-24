@@ -1,6 +1,12 @@
 {
   "name": "@project/kitchen",
   "version": "0.0.1",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/flisk-sh/run-my-agents.git",
+    "directory": "services/app/kitchen"
+  },
   "type": "module",
   "scripts": {
     "dev": "bun run --watch src/index.ts",
@@ -13,7 +19,7 @@
   },
   "dependencies": {},
   "devDependencies": {
-    "@types/bun": "^1.4.2",
+    "@types/bun": "^1.5.0",
     "@types/node": "^20.0.0",
     "typescript": "^7.0.2",
     "@biomejs/biome": "^2.5.13"

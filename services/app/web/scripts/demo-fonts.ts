@@ -1,12 +1,10 @@
-// The board (services/app/board) ships its own Geist fonts because the Mac app runs offline. The website's copy of the
-// board, the live demo at /demo/, uses the site typeface instead: Flisk Sans from the shared stylesheet on flisk.si, and
-// the system monospace for code. No font file is served by the demo.
+// The board (services/app/board) bundles Flisk Sans and JetBrains Mono because the Mac app runs offline. The website's
+// copy of the board, the live demo at /demo/, loads the same two from the shared stylesheet on flisk.si instead, so it
+// serves no font file.
 import { FLISK_SANS_LINK } from "../src/site";
 
 const steps: [string | RegExp, string][] = [
-	[/@font-face\{font-family:"Geist(?: Mono)?";[^}]*\}\n/g, ""],
-	['--body:"Geist",', '--body:"Flisk Sans",'],
-	['--mono:"Geist Mono",ui-monospace', "--mono:ui-monospace"],
+	[/(?:@font-face \{[^}]*\})+\n/, ""],
 	[
 		"<title>Run My Agents</title><style>",
 		`<title>Run My Agents</title>\n${FLISK_SANS_LINK}<style>`,

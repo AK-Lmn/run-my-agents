@@ -4,7 +4,7 @@
 #   ./build.sh --release  universal app (Apple Silicon + Intel) with the board compiled in, no Bun needed,
 #                         zipped to build/Run-My-Agents-macOS.zip
 set -euo pipefail
-release=false; [ "${1:-}" = "--release" ] && release=true
+release=false; [[ "${1:-}" = "--release" ]] && release=true
 here="$(cd "$(dirname "$0")" && pwd)"
 board="${RUN_MY_AGENTS_BOARD:-$(cd "$here/../services/app/board" && pwd)}"
 out="$here/build"; app="$out/Run My Agents.app"
@@ -57,12 +57,12 @@ PLIST
 # when its Apple secrets exist); without it the app is ad-hoc signed, which macOS blocks after a browser download.
 # Developer ID signing uses the hardened runtime and a timestamp, which notarization requires (see notarize.sh).
 identity="${RUN_MY_AGENTS_SIGN_IDENTITY:--}"
-if [ "$identity" = "-" ]; then
+if [[ "$identity" = "-" ]]; then
   codesign --force --deep -s - "$app"
 else
   ents="$here/entitlements.plist"
   # Inside out: the board binary sits in Resources, where signing the bundle would not reach it.
-  [ -f "$app/Contents/Resources/board" ] && codesign --force --options runtime --timestamp --entitlements "$ents" -s "$identity" "$app/Contents/Resources/board"
+  [[ -f "$app/Contents/Resources/board" ]] && codesign --force --options runtime --timestamp --entitlements "$ents" -s "$identity" "$app/Contents/Resources/board"
   codesign --force --options runtime --timestamp --entitlements "$ents" -s "$identity" "$app"
   codesign --verify --deep --strict --verbose=2 "$app"
 fi
